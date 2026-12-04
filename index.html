@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>NovaFlow — Live demo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="demo/demo.css">
+</head>
+<body>
+  <main id="demo" class="nf" data-state="loading">
+
+    <!-- ===== Preloader (first design, with the landing's gradient) ===== -->
+    <div class="nf-loader" aria-hidden="true">
+      <div class="nf-loader-orbit">
+        <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+      <div class="nf-loader-count"><b>0</b>%</div>
+      <p class="nf-loader-text">Waking up your assistant</p>
+    </div>
+
+    <!-- ===== Animated background ===== -->
+    <div class="nf-bg" aria-hidden="true">
+      <div class="nf-bg-img"></div>
+      <div class="nf-bg-sheen"></div>
+      <div class="nf-bg-veil"></div>
+      <div class="nf-bg-top"></div>
+      <div class="nf-bg-bottom"></div>
+    </div>
+
+    <!-- ===== Header ===== -->
+    <header class="nf-header nf-in" style="--d:0">
+      <a class="nf-brand" href="/" aria-label="NovaFlow">
+        <svg class="nf-logo" viewBox="0 0 26 25" width="26" height="25" aria-hidden="true"></svg>
+        <span>NovaFlow</span>
+      </a>
+      <a class="btn btn-nav" href="#" data-action="book"><span class="btn__fill"></span><span class="btn__label roll"><span data-t="Get started">Get started</span></span></a>
+    </header>
+
+    <!-- ===== Act 1: selector ===== -->
+    <section class="nf-select" aria-label="Choose a business">
+      <div class="nf-hero">
+        <p class="nf-live nf-in" style="--d:1">Live demo <i></i></p>
+        <h1 class="nf-in" style="--d:2">Talk to a NovaFlow assistant</h1>
+        <p class="nf-sub nf-in" style="--d:3">Pick a business and chat as if you were one of its customers. Next to it, see what the business team sees.</p>
+      </div>
+
+      <h2 class="nf-question nf-in" style="--d:4" aria-live="polite">
+        <span class="nf-q-ask">What kind of business do you run?</span>
+        <span class="nf-q-run" aria-hidden="true">I run <span class="nf-q-word"></span></span>
+      </h2>
+
+      <div class="nf-wheel-wrap nf-in" style="--d:5">
+        <div class="nf-wheel" role="listbox" aria-label="Businesses" tabindex="0"></div>
+        <div class="nf-arc" aria-hidden="true"></div>
+        <div class="nf-handle" aria-hidden="true"></div>
+        <div class="nf-wheel-fade" aria-hidden="true"></div>
+        <p class="nf-hint" aria-live="polite">Scroll</p>
+      </div>
+
+      <div class="nf-soon" hidden>
+        <div><b>Coming soon</b><p>Want to see NovaFlow for your sector?</p></div>
+        <a class="btn btn-nav" href="#" data-action="book"><span class="btn__fill"></span><span class="btn__label roll"><span data-t="Book a call">Book a call</span></span></a>
+      </div>
+    </section>
+
+    <!-- ===== Act 2: chat ===== -->
+    <section class="nf-app" aria-label="Chat demo" hidden>
+      <div class="nf-chat">
+        <div class="nf-chat-head">
+          <button class="nf-back" data-action="back" aria-label="Back to businesses">
+            <svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <div class="nf-avatar"></div>
+          <div class="nf-chat-title"><b></b><small></small></div>
+          <span class="nf-online"><i></i>Online</span>
+        </div>
+        <div class="nf-msgs" aria-live="polite"></div>
+        <div class="nf-chips"></div>
+        <form class="nf-form">
+          <input maxlength="800" placeholder="Write a message…" aria-label="Message" autocomplete="off">
+          <button type="submit" aria-label="Send"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+      </div>
+
+      <aside class="nf-feed" aria-label="What the business sees">
+        <p class="nf-feed-title">What <span data-bizname></span> sees</p>
+        <div class="nf-stats">
+          <div><b data-stat="resolved">0</b><small>Solved by AI</small></div>
+          <div><b data-stat="escalated">0</b><small>To a human</small></div>
+          <div><b data-stat="bookings">0</b><small>Bookings</small></div>
+        </div>
+        <div class="nf-events"></div>
+      </aside>
+    </section>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script type="module" src="demo/demo.js"></script>
+</body>
+</html>
