@@ -391,7 +391,7 @@ const report = $('.nf-report');
 const reportBody = $('.nf-report-body');
 root.querySelectorAll('.nf-iconbtn').forEach((b) => {
   b.classList.add('btn', 'btn-glass');
-  b.innerHTML = '<span class="btn__fill"></span>' + svg({ back: 'back', report: 'report', 'toggle-report': 'report', 'close-report': 'close' }[b.dataset.action]) + (b.dataset.action === 'toggle-report' ? '<span class="nf-rp-label-t">Report</span>' : '');
+  b.innerHTML = '<span class="btn__fill"></span>' + svg({ back: 'back', report: 'report', 'toggle-report': 'report', 'close-report': 'close' }[b.dataset.action]);
   wireButton(b);
 });
 sendBtn.classList.add('btn');
@@ -455,6 +455,7 @@ window.visualViewport?.addEventListener('scroll', () => { if (window.scrollY) wi
 addEventListener('focusout', () => setTimeout(fitViewport, 50));
 fitViewport();
 const rpToggle = $('[data-action="toggle-report"]');
+$('.nf-brand').addEventListener('click', (e) => { e.preventDefault(); if (root.dataset.state === 'chat') backToSelector(); });
 function setReportShown(on) { app.classList.toggle('rp-show', on); rpToggle.classList.toggle('is-on', on); rpToggle.setAttribute('aria-pressed', on); }
 rpToggle.onclick = () => setReportShown(!app.classList.contains('rp-show'));
 
@@ -896,10 +897,10 @@ function updateBadge() {
   const n = biz ? requests.filter((r) => r.state !== 'confirmed').length + alerts.filter((a) => !a.done).length : 0;
   const head = $('.nf-ch-head');
   let badge = head.querySelector(':scope > .nf-badge');
-  let tb = rpToggle.querySelector('.nf-badge');
+  let tb = rpToggle.parentElement.querySelector(':scope > .nf-hb');
   if (!n) { badge?.remove(); tb?.remove(); lastBadge = 0; return; }
   if (!badge) { badge = el('span', 'nf-badge'); head.appendChild(badge); }
-  if (!tb) { tb = el('span', 'nf-badge'); rpToggle.appendChild(tb); }
+  if (!tb) { tb = el('span', 'nf-badge nf-hb'); rpToggle.after(tb); }
   badge.textContent = tb.textContent = String(n);
   if (n > lastBadge) { tb.classList.remove('is-pop'); void tb.offsetWidth; tb.classList.add('is-pop'); }
   if (n > lastBadge) { badge.classList.remove('is-pop'); void badge.offsetWidth; badge.classList.add('is-pop'); }
@@ -925,7 +926,7 @@ initGlass(root);
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 function syncBars() {
   const chat = root.dataset.state === 'chat';
-  const top = chat ? '#6c6ab6' : '#96a1e4', bottom = chat ? '#5a58a4' : '#3d4186';
+  const top = chat ? '#ffffff' : '#96a1e4', bottom = chat ? '#ffffff' : '#3d4186';
   document.documentElement.style.setProperty('--bar-top', top);
   document.documentElement.style.setProperty('--bar-bottom', bottom);
   if (themeMeta) themeMeta.content = top;
@@ -1097,7 +1098,7 @@ function applyLang() {
   sendBtn.setAttribute('aria-label', u.send);
   $('[data-action="back"]').setAttribute('aria-label', u.back);
   $('.nf-change-t').textContent = u.change;
-  rpToggle.setAttribute('aria-label', u.reportBtn); rpToggle.title = u.reportBtn; rpToggle.querySelector('.nf-rp-label-t').textContent = u.reportShort;
+  rpToggle.setAttribute('aria-label', u.reportBtn); rpToggle.title = u.reportBtn;
   $('[data-action="report"]').setAttribute('aria-label', u.openReport);
   $('[data-action="close-report"]').setAttribute('aria-label', u.closeReport);
   $('.nf-ch-foot').lastElementChild.textContent = u.credit;
@@ -1108,6 +1109,24 @@ function applyLang() {
   });
   if (current >= 0) { setWord(wl(WHEEL[current]).word, 0); setHint(); }
   root.querySelectorAll('.nf-lang button').forEach((b) => { const on = b.dataset.lang === lang; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on); });
+}
+// switching language translates the whole conversation (live version)
+async function translateConversation() {
+  const items = [...msgs.querySelectorAll('.nf-msg.bot:not(.thinking):not(.error):not(.nf-side-hint), .nf-msg.user')];
+  if (!items.length) return;
+  const first = items[0];
+  if (first.classList.contains('bot')) first.textContent = bizWelcome(biz);
+  if (MOCK) return; // preview: no AI to translate with
+  const mine = session;
+  msgs.classList.add('is-translating');
+  try {
+    const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ mode: 'translate', lang, texts: items.map((m) => m.textContent) }) });
+    const data = await r.json();
+    if (mine !== session || !r.ok || !Array.isArray(data.texts)) return;
+    items.forEach((m, i) => { m.textContent = data.texts[i]; });
+    history = items.map((m) => ({ role: m.classList.contains('user') ? 'user' : 'assistant', content: m.textContent }));
+  } catch { /* keep the original texts */ } finally { msgs.classList.remove('is-translating'); }
 }
 function setLang(l) {
   if (l === lang) return;
@@ -1121,8 +1140,9 @@ function setLang(l) {
     if (!userCount) {
       const w = msgs.querySelector('.nf-msg.bot');
       if (w) { w.textContent = bizWelcome(biz); history[0] = { role: 'assistant', content: bizWelcome(biz) }; }
-      if (chips.children.length) showChips(bizChips(biz));
-    }
+    } else translateConversation();
+    if (chips.children.length) showChips(bizChips(biz));
+    msgs.querySelectorAll('.nf-side-hint').forEach((h) => (h.textContent = T().sideCal));
     msgs.querySelectorAll('.nf-more').forEach((b) => { b.textContent = b.previousElementSibling?.classList.contains('is-open') ? T().less : T().more; });
     renderReport();
   }

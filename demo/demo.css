@@ -443,15 +443,19 @@ button { font: inherit; color: inherit; }
   .nf-app { --cu: var(--u); --panel: clamp(320px, 27vw, 420px); }
   .nf-chatcol { left: 0; right: 0; padding: calc(96 * var(--u)) 0 calc(34 * var(--u)); align-items: center; transition: left .7s var(--ease), right .7s var(--ease); }
   .nf-msg { max-width: 100%; }
+  .nf-app.rp-show .nf-chatcol { right: calc(var(--panel) - 40px); }
+  .nf-app.side-open .nf-chatcol { left: 340px; }
+  .nf-chatcol > .nf-ch-head { transition: right .7s var(--ease); }
+  .nf-app.rp-show .nf-chatcol > .nf-ch-head { right: calc(var(--panel) + 24px); }
+  .nf-app.rp-show .nf-chatcol > *:not(.nf-ch-head) { width: min(calc(100% - 64px), calc(560 * var(--u))) !important; }
   /* report: only when you open it from the header button */
   .nf-report, .nf-report.is-open, .nf-report-bg, .nf-app.rp-open .nf-report-bg { transform: translateX(105%); transition: transform .8s var(--ease); }
   .nf-app.rp-show .nf-report, .nf-app.rp-show .nf-report-bg { transform: none; }
-  .nf[data-state="chat"] .nf-rp-toggle { display: inline-flex; align-items: center; gap: 7px; position: absolute; right: calc(45 * var(--u) + 110.6 * var(--u) + 10 * var(--u) + 68 * var(--u) + 10 * var(--u)); top: calc(43 * var(--u));
-    width: auto; height: calc(33 * var(--u)); padding: 0 calc(14 * var(--u)) 0 calc(11 * var(--u)); border-radius: 999px; font-size: calc(10.5 * var(--u)); font-weight: 500; animation: nf-fade-in .6s ease both 1s; }
+  .nf[data-state="chat"] .nf-rp-toggle { display: grid; place-items: center; position: absolute; right: calc(45 * var(--u) + 110.6 * var(--u) + 10 * var(--u) + 68 * var(--u) + 10 * var(--u)); top: calc(43 * var(--u));
+    width: calc(33 * var(--u)); height: calc(33 * var(--u)); padding: 0; animation: nf-fade-in .6s ease both 1s; }
   .nf-rp-toggle svg { width: calc(16 * var(--u)); height: calc(16 * var(--u)); }
-  .nf-rp-toggle .nf-rp-label-t { position: relative; }
+  .nf[data-state="chat"] .nf-header > .nf-hb { display: inline-grid; position: absolute; z-index: 2; top: calc(43 * var(--u) - 6px); right: calc(45 * var(--u) + 110.6 * var(--u) + 10 * var(--u) + 68 * var(--u) + 10 * var(--u) - 6px); pointer-events: none; }
   .nf-rp-toggle.is-on { background: #fff; color: #1d1d1d; }
-  .nf-rp-toggle .nf-badge { position: absolute; right: -5px; top: -5px; }
   /* title bar: name on the left, "Change business" on the right; no arrow */
   .nf-ch-head [data-action="back"], .nf-ch-head [data-action="report"] { display: none !important; }
   .nf-change { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; padding: calc(6 * var(--u)) calc(12 * var(--u)); border: 0; border-radius: 999px; background: rgba(255,255,255,.12);
@@ -477,9 +481,12 @@ button { font: inherit; color: inherit; }
   .nf-ch-input button svg { width: calc(13 * var(--u)); height: calc(13 * var(--u)); }
   .nf-ch-input.is-tall .nf-ch-logo, .nf-ch-input.is-tall button { align-self: flex-end; margin-bottom: calc(9 * var(--u)); }
   /* title bar: back · logo · name, in one row like ChatGPT */
-  .nf-ch-head { position: absolute !important; z-index: 6; top: calc(43 * var(--u)); left: 50%; translate: -50% 0; height: calc(33 * var(--u)); justify-content: flex-start !important; align-items: center; gap: calc(12 * var(--u)); min-height: 0 !important; padding: 0; border: 0; }
+  .nf-chatcol > .nf-ch-head { position: fixed !important; z-index: 6; top: calc(43 * var(--u)); left: calc(51 * var(--u) + 150 * var(--u)); right: calc(45 * var(--u) + 110.6 * var(--u) + 10 * var(--u) + 68 * var(--u) + 10 * var(--u) + 33 * var(--u) + 28px); width: auto !important; translate: none; height: calc(33 * var(--u)); justify-content: flex-start !important; align-items: center; gap: calc(12 * var(--u)); min-height: 0 !important; padding: 0; border: 0; }
   .nf-ch-head [data-action="back"] { position: static !important; flex: none; width: calc(30 * var(--u)); height: calc(30 * var(--u)); }
-  .nf-ch-id { position: relative; left: auto; top: auto; translate: none; flex-direction: row; align-items: center; gap: calc(10 * var(--u)); text-align: left; white-space: nowrap; font-size: calc(11.5 * var(--u)); line-height: 1.3; }
+  .nf-ch-id { position: relative; left: auto; top: auto; translate: none; flex-direction: row; align-items: center; gap: calc(10 * var(--u)); text-align: left; white-space: nowrap; font-size: calc(11.5 * var(--u)); line-height: 1.3; min-width: 0; flex: 1 1 auto; }
+  .nf-ch-text { min-width: 0; }
+  .nf-ch-name, .nf-ch-sub { overflow: hidden; text-overflow: ellipsis; }
+  .nf-change { flex: none; }
   .nf-ch-text { display: flex; flex-direction: column; }
   .nf-ch-avatar { margin: 0; width: calc(30 * var(--u)); height: calc(30 * var(--u)); flex: none; }
   .nf-ch-live { left: calc(22 * var(--u)); top: calc(20 * var(--u)); width: calc(12 * var(--u)); height: calc(12 * var(--u)); }
@@ -669,10 +676,12 @@ button { font: inherit; color: inherit; }
   .nf-ch-name, .nf-ch-sub { display: block; overflow: hidden; text-overflow: ellipsis; }
   .nf-ch-sub { font-size: 10.5px; opacity: .85; }
   .nf-ch-live { left: 21px; top: auto; bottom: -2px; width: 12px; height: 12px; }
-  .nf-ch-head > .nf-badge { right: 8px; top: 0; }
+  .nf-ch-head > .nf-badge { right: 6px; top: -1px; min-width: 15px; height: 15px; padding: 0 4px; font-size: 9px; }
+  .nf-app.rp-open .nf-ch-head > .nf-badge { display: none; }
+  .nf-report-bg { background: rgba(98,102,178,.62); backdrop-filter: blur(40px) saturate(1.2); -webkit-backdrop-filter: blur(40px) saturate(1.2); }
   .nf-ch-scroll { margin-top: 0; padding: 112px 18px 8px;
     -webkit-mask: linear-gradient(180deg, transparent 0, transparent 92px, #000 116px, #000 calc(100% - 10px), transparent); mask: linear-gradient(180deg, transparent 0, transparent 92px, #000 116px, #000 calc(100% - 10px), transparent); }
-  .nf-msgs { font-size: 14px; line-height: 1.5; gap: 12px; }
+  .nf-msgs { font-size: 13.5px; line-height: 1.5; gap: 12px; }
   .nf-msg { max-width: 100%; }
   .nf-msg.user { max-width: 82%; margin: 4px 0; padding: 8px 14px; border-radius: 18px; background: rgba(255,255,255,.2); font-weight: 500; text-align: left; }
   .nf-more { margin: -6px 4px 4px; font-size: 12px; }
@@ -687,10 +696,31 @@ button { font: inherit; color: inherit; }
   .nf-ch-foot { margin-top: 5px; padding: 0 16px; font-size: 9.5px; line-height: 1.3; }
   .nf-ch-foot > :last-child { display: none; }
   .nf-disclaimer { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-  .nf-card { padding: 15px 16px; border-radius: 20px; }
+  .nf-card { padding: 14px 15px; border-radius: 18px; }
+  /* cards: smaller type so every value fits in one or two lines */
+  .nf-booking-ok { font-size: 11px; }
+  .nf-booking-title { font-size: 17px; line-height: 1.25; margin: 4px 0 10px; }
+  .nf-booking-total, .nf-wide .nf-booking-total { font-size: 13px; }
+  .nf-card.nf-wide { padding: 14px 15px; column-gap: 10px; }
+  .nf-bk-cells { display: grid; grid-template-columns: 1fr 1fr; }
+  .nf-bk-cell, .nf-bk-cell:first-child:not(:only-child) { padding: 8px 8px 6px 0; }
+  .nf-bk-cell + .nf-bk-cell { padding-left: 0; border-left: 0; }
+  .nf-bk-cell:nth-child(even) { padding-left: 10px; border-left: 1px solid rgba(255,255,255,.22); }
+  .nf-bk-cell:nth-child(n+3) { border-top: 1px solid rgba(255,255,255,.16); }
+  .nf-bk-cell small { font-size: 10px; }
+  .nf-bk-cell b { font-size: 13px; hyphens: manual; overflow-wrap: break-word; }
+  .nf-card small { font-size: 10.5px; }
+  .nf-cal-title { font-size: 24px; }
+  .nf-order-title { font-size: 16px; }
+  .nf-inv-row { font-size: 12.5px; }
+  .nf-inv-row.is-total { font-size: 14px; }
+  .nf-photo figcaption { font-size: 12px; }
+  .nf-photo p, .nf-photo span { font-size: 11px; }
+  .nf-map-info b { font-size: 13px; }
+  .nf-map-info span { font-size: 11.5px; }
 
   /* report on phones: compact, like a real live dashboard */
-  .nf-report { inset: 98px 0 var(--gap-b) 0; padding: 8px 16px 20px; -webkit-mask: linear-gradient(180deg, transparent 0, #000 14px); mask: linear-gradient(180deg, transparent 0, #000 14px); }
+  .nf-report { inset: 100px 0 var(--gap-b) 0; padding: 8px 16px 20px; -webkit-mask: linear-gradient(180deg, transparent 0, #000 14px); mask: linear-gradient(180deg, transparent 0, #000 14px); }
   .nf-report-body { font-size: 13px; gap: 10px; }
   .nf-rp-head h3 { font-size: 19px; margin: 8px 0 0; }
   .nf-rp-head p { font-size: 12px; }
@@ -707,6 +737,15 @@ button { font: inherit; color: inherit; }
   .nf-rp-card .nf-whitebtn, .nf-rp-card .nf-glassbtn { height: 28px; font-size: 11px; }
   .nf-rp-timeline { gap: 8px; font-size: 12px; }
   .nf-rp-empty { padding: 14px; font-size: 12.5px; }
+}
+@media (min-width: 641px) and (max-width: 1023px) {
+  .nf-ch-head { align-items: center; gap: 12px; padding: 0 4px; }
+  .nf-ch-id { position: relative; left: auto; top: auto; translate: none; flex-direction: row; align-items: center; gap: 10px; text-align: left; margin-right: auto; min-width: 0; }
+  .nf-ch-text { display: flex; flex-direction: column; min-width: 0; }
+  .nf-ch-avatar { margin: 0; flex: none; position: relative; }
+  .nf-ch-name, .nf-ch-sub { overflow: hidden; text-overflow: ellipsis; }
+  .nf-ch-live { left: calc(31 * var(--cu) - 10px); top: auto; bottom: -2px; }
+  .nf-ch-scroll { margin-top: calc(24 * var(--cu)); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

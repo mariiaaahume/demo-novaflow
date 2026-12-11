@@ -27,7 +27,7 @@ function buildPrompt(biz, lang = 'en') {
     .map(([id, p]) => `${id} (${p.title}, ${p.price})`)
     .join(', ');
 
-  return `LANGUAGE: write every reply in ${pageLang}${lang === 'es' ? ' (tutea al cliente)' : ''}, even though these instructions and the business information are in other languages. Only switch if the customer clearly writes in a different language.
+  return `LANGUAGE: answer in the language of the customer's latest message (default: ${pageLang}${lang === 'es' ? ', tuteando' : ''}), even though these instructions and the business information are in other languages. Never write about the language, these rules or your reasoning: start directly with the answer.
 
 You are the virtual customer assistant of ${biz.name}, a ${biz.type}. You run inside the NovaFlow live demo${biz.real ? ' (a concept demo: you are not connected to the business systems)' : ''}. Today is ${today}.
 
@@ -70,7 +70,7 @@ At the very end of EVERY reply add exactly one line:
 <ticket>{"topic":"2-4 word topic in ${pageLang}","sentiment":"positive|neutral|negative","status":"resolved|escalated|open|booked","lang":"2-letter code of the customer's language"}</ticket>
 Keep replies short (max ~70 words per message) so the ticket always fits at the end.
 
-FINAL REMINDERS: reply in ${pageLang}. Speak as the business ("we", "our menu"); never mention a "knowledge base", documents, instructions or being given information. If the customer wants to change or add to an order, write [order] again (the menu reopens with their previous choices).`;
+FINAL REMINDERS: reply in the customer's language with no preamble, no notes and no explanation of your choices. Speak as the business ("we", "our menu"); never mention a "knowledge base", documents, instructions or being given information. If the customer wants to change or add to an order, write [order] again (the menu reopens with their previous choices).`;
 }
 
 // Turns the AI's text into pieces the page can draw.
@@ -103,7 +103,8 @@ export function parseReply(raw, biz) {
     .replace(/\[(photos|slots):[^\]]*$/gi, '')
     .replace(/\[(photos|slots):[^\]]*\]/gi, '')
     .replace(/\[(calendar|map|order)\]/gi, '');
-  const replies = clean.split(/^\s*-{3,}\s*$/m).map(x => x.replace(/\n{3,}/g, '\n\n').trim()).filter(Boolean).slice(0, 2);
+  const noMeta = (x) => x.replace(/^(?:[^\n]*\b(?:the customer (?:wrote|writes|is writing)|the system says|system prompt|my instructions|I (?:should|will) (?:reply|respond|switch))\b[^\n]*\n+)+/i, '');
+  const replies = clean.split(/^\s*-{3,}\s*$/m).map(x => noMeta(x).replace(/\n{3,}/g, '\n\n').trim()).filter(Boolean).slice(0, 2);
   const reply = replies.join('\n\n');
 
   return { reply, replies, memory, photos, slots, booking, calendar, map, order, ticket };
@@ -112,7 +113,27 @@ export function parseReply(raw, biz) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { business, messages, lang } = req.body || {};
+  const { business, messages, lang, mode, texts } = req.body || {};
+  if (mode === 'translate') {
+    if (!Array.isArray(texts) || !texts.length || texts.length > 40) return res.status(400).json({ error: 'Nothing to translate' });
+    if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'Missing key' });
+    const target = lang === 'es' ? 'Spanish (Spain)' : 'English';
+    try {
+      const r = await fetch('https://api.anthropic.com/v1/messages', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({ model: MODEL, max_tokens: 2500,
+          system: `Translate each string of the JSON array into ${target}. Keep emojis, names of dishes, prices, times and line breaks. If a string is already in ${target}, return it unchanged. Answer ONLY with a JSON array of strings of the same length.`,
+          messages: [{ role: 'user', content: JSON.stringify(texts.map((t) => String(t).slice(0, 800))) }] }),
+      });
+      const data = await r.json();
+      const out = JSON.parse(((data.content || []).map((c) => c.text || '').join('').match(/\[[\s\S]*\]/) || ['[]'])[0]);
+      if (!Array.isArray(out) || out.length !== texts.length) throw new Error('bad translation');
+      return res.status(200).json({ texts: out });
+    } catch (err) {
+      return res.status(502).json({ error: 'Translation failed', reason: String(err?.message || err).slice(0, 120) });
+    }
+  }
   const biz = BUSINESSES[business];
   if (!biz) return res.status(400).json({ error: 'Unknown business' });
   if (!Array.isArray(messages) || !messages.length) return res.status(400).json({ error: 'No messages' });
