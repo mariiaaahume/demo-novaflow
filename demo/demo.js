@@ -391,7 +391,7 @@ const report = $('.nf-report');
 const reportBody = $('.nf-report-body');
 root.querySelectorAll('.nf-iconbtn').forEach((b) => {
   b.classList.add('btn', 'btn-glass');
-  b.innerHTML = '<span class="btn__fill"></span>' + svg({ back: 'back', report: 'report', 'toggle-report': 'report', 'close-report': 'close' }[b.dataset.action]);
+  b.innerHTML = '<span class="btn__fill"></span>' + svg({ back: 'back', report: 'report', 'toggle-report': 'report', 'close-report': 'close' }[b.dataset.action]) + (b.dataset.action === 'toggle-report' ? '<span class="nf-rp-label-t">Report</span>' : '');
   wireButton(b);
 });
 sendBtn.classList.add('btn');
@@ -444,6 +444,16 @@ function start(wheelIndex) {
 $('[data-action="back"]').onclick = backToSelector;
 $('[data-action="change"]').onclick = backToSelector;
 const isDesktop = () => matchMedia('(min-width: 1024px)').matches;
+// the app is exactly as tall as what you can see (keyboard open or not): no page jump on iOS
+function fitViewport() {
+  const h = window.visualViewport ? visualViewport.height : innerHeight;
+  document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
+  if (window.scrollY) window.scrollTo(0, 0);
+}
+(window.visualViewport || window).addEventListener('resize', fitViewport);
+window.visualViewport?.addEventListener('scroll', () => { if (window.scrollY) window.scrollTo(0, 0); });
+addEventListener('focusout', () => setTimeout(fitViewport, 50));
+fitViewport();
 const rpToggle = $('[data-action="toggle-report"]');
 function setReportShown(on) { app.classList.toggle('rp-show', on); rpToggle.classList.toggle('is-on', on); rpToggle.setAttribute('aria-pressed', on); }
 rpToggle.onclick = () => setReportShown(!app.classList.contains('rp-show'));
@@ -1087,7 +1097,7 @@ function applyLang() {
   sendBtn.setAttribute('aria-label', u.send);
   $('[data-action="back"]').setAttribute('aria-label', u.back);
   $('.nf-change-t').textContent = u.change;
-  rpToggle.setAttribute('aria-label', u.reportBtn); rpToggle.title = u.reportBtn;
+  rpToggle.setAttribute('aria-label', u.reportBtn); rpToggle.title = u.reportBtn; rpToggle.querySelector('.nf-rp-label-t').textContent = u.reportShort;
   $('[data-action="report"]').setAttribute('aria-label', u.openReport);
   $('[data-action="close-report"]').setAttribute('aria-label', u.closeReport);
   $('.nf-ch-foot').lastElementChild.textContent = u.credit;
