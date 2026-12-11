@@ -119,6 +119,10 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: 'Last message must be from the visitor' });
   }
 
+  if (!process.env.ANTHROPIC_API_KEY) {
+    return res.status(500).json({ error: 'Missing key', reason: 'ANTHROPIC_API_KEY is not set in this Vercel project (Settings → Environment Variables), or the project was not redeployed after adding it.' });
+  }
+
   try {
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
@@ -132,12 +136,14 @@ export default async function handler(req, res) {
     const data = await r.json();
     if (!r.ok) {
       console.error('Anthropic error', r.status, data);
-      return res.status(502).json({ error: 'The assistant is unavailable right now.' });
+      // a short, safe reason (never the key) so the page can show what is wrong
+      const reason = `${r.status} ${data?.error?.type || ''}: ${(data?.error?.message || '').slice(0, 160)}`;
+      return res.status(502).json({ error: 'The assistant is unavailable right now.', reason });
     }
     const raw = (data.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
     return res.status(200).json(parseReply(raw, biz));
   } catch (err) {
     console.error(err);
-    return res.status(500).json({ error: 'Something went wrong.' });
+    return res.status(500).json({ error: 'Something went wrong.', reason: String(err?.message || err).slice(0, 160) });
   }
 }

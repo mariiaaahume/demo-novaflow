@@ -475,10 +475,11 @@ async function send(text) {
     renderTools(productsFirst ? { ...data, photos: [] } : data);
     history.push({ role: 'assistant', content: data.memory || data.reply });
     if (data.ticket) track(data.ticket, data.booking);
-  } catch {
+  } catch (err) {
     if (mine !== session) return;
     thinking.remove(); history.pop(); userCount--; questions--;
     const b = addMsg('bot error', T().sorry);
+    if (err?.reason) b.appendChild(el('small', 'nf-err-reason', err.reason));
     const retry = el('button', 'nf-link', T().retry);
     retry.onclick = () => { b.remove(); msgs.lastElementChild?.remove(); send(text); };
     b.appendChild(retry);
@@ -496,8 +497,8 @@ async function callApi() {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ business: biz.id, messages: history, lang }),
   });
-  const data = await r.json();
-  if (!r.ok) throw new Error(data.error || 'Error');
+  const data = await r.json().catch(() => ({ reason: `HTTP ${r.status}` }));
+  if (!r.ok) { const e = new Error(data.error || 'Error'); e.reason = data.reason || `HTTP ${r.status}`; throw e; }
   return data;
 }
 

@@ -274,7 +274,8 @@ button { font: inherit; color: inherit; }
 .nf-msg.thinking { font-weight: 300; font-size: calc(11.47 * var(--cu)); background: linear-gradient(90deg, rgba(255,255,255,.45) 0%, #fff 40%, rgba(255,255,255,.45) 80%) 0 0 / 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; animation: nf-shimmer 1.6s linear infinite; }
 @keyframes nf-shimmer { to { background-position: -200% 0; } }
-.nf-msg.error { display: flex; gap: 10px; align-items: center; }
+.nf-msg.error { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.nf-err-reason { flex-basis: 100%; order: 3; font-size: 9.5px; opacity: .7; font-family: ui-monospace, monospace; }
 .nf-link { background: none; border: 0; color: #fff; text-decoration: underline; cursor: pointer; font-size: inherit; padding: 0; }
 
 /* glass card (calendar, booking, product) — Figma: white 10 %, radius 23.3 */
