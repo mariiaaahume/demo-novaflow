@@ -358,12 +358,12 @@ function choose() {
 
 function enter(wheelIndex) {
   app.classList.remove('is-leaving', 'is-entering'); void app.offsetWidth; app.classList.add('is-entering');
-  clearTimeout(enter.t); enter.t = setTimeout(() => app.classList.remove('is-entering'), 1700); // the glass needs the entrance to be over
+  clearTimeout(enter.t); enter.t = setTimeout(() => app.classList.remove('is-entering'), 2700); // the glass needs the entrance to be over
   start(wheelIndex);
 }
 
 function backToSelector() {
-  closeReport();
+  closeReport(); closeSide(); setReportShown(false);
   app.classList.remove('is-entering');
   app.classList.add('is-leaving');
   if (!reduceMotion) { homeVid.play().catch(() => {}); }
@@ -391,7 +391,7 @@ const report = $('.nf-report');
 const reportBody = $('.nf-report-body');
 root.querySelectorAll('.nf-iconbtn').forEach((b) => {
   b.classList.add('btn', 'btn-glass');
-  b.innerHTML = '<span class="btn__fill"></span>' + svg({ back: 'back', report: 'report', 'close-report': 'close' }[b.dataset.action]);
+  b.innerHTML = '<span class="btn__fill"></span>' + svg({ back: 'back', report: 'report', 'toggle-report': 'report', 'close-report': 'close' }[b.dataset.action]);
   wireButton(b);
 });
 sendBtn.classList.add('btn');
@@ -407,6 +407,7 @@ const WAIT = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
 const clock = () => new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
 function start(wheelIndex) {
+  closeSide();
   const w = WHEEL[wheelIndex];
   biz = BUSINESSES[w.business];
   bizIndex = wheelIndex;
@@ -441,6 +442,22 @@ function start(wheelIndex) {
 }
 
 $('[data-action="back"]').onclick = backToSelector;
+$('[data-action="change"]').onclick = backToSelector;
+const isDesktop = () => matchMedia('(min-width: 1024px)').matches;
+const rpToggle = $('[data-action="toggle-report"]');
+function setReportShown(on) { app.classList.toggle('rp-show', on); rpToggle.classList.toggle('is-on', on); rpToggle.setAttribute('aria-pressed', on); }
+rpToggle.onclick = () => setReportShown(!app.classList.contains('rp-show'));
+
+// desktop: the calendar opens as a panel on the left, under the logo, and closes once a day is chosen
+const side = $('.nf-side');
+function openSide(node) { side.replaceChildren(node); side.classList.add('is-open'); app.classList.add('side-open'); }
+function closeSide() { side.classList.remove('is-open'); app.classList.remove('side-open'); setTimeout(() => { if (!side.classList.contains('is-open')) side.replaceChildren(); }, 600); }
+
+// footer: inside the chat on phones; on desktop it spans the screen (credit left, demo note right)
+const foot = $('.nf-ch-foot'), chatcol = $('.nf-chatcol');
+function placeFoot() { (isDesktop() ? app : chatcol).appendChild(foot); }
+matchMedia('(min-width: 1024px)').addEventListener('change', placeFoot);
+placeFoot();
 
 // composer: grows with the text; Enter sends, Shift+Enter adds a line
 function autosize() { input.style.height = 'auto'; input.style.height = `${input.scrollHeight}px`; const lh = parseFloat(getComputedStyle(input).lineHeight) || 20; form.classList.toggle('is-tall', input.scrollHeight > lh * 1.8 + 16); }
@@ -518,7 +535,10 @@ function renderTools({ photos = [], slots = [], booking, calendar, map, order })
   }
   if (map && biz.address) append(build(mapCard()));
   if (order && biz.menu) append(build(orderCard()));
-  if (calendar) append(build(calendarCard()));
+  if (calendar) {
+    if (isDesktop()) { openSide(build(calendarCard())); append(el('div', 'nf-msg bot nf-side-hint', T().sideCal)); }
+    else append(build(calendarCard()));
+  }
   if (booking) append(build(bookingCard(booking)));
   if (slots.length) {
     const row = el('div', 'nf-slots');
@@ -711,7 +731,7 @@ function calendarCard() {
   };
   // Monthly makes the card taller: glide the chat so the whole calendar is in view
   const reveal = () => {
-    if (!card.isConnected) return;
+    if (!card.isConnected || !card.closest('.nf-ch-scroll')) return;
     const c = card.getBoundingClientRect(), v = scroller.getBoundingClientRect();
     const fits = c.height + 40 <= v.height;
     const d = fits ? c.bottom - v.bottom + 16 : c.top - v.top - 24; // too tall? show it from the top
@@ -735,7 +755,7 @@ function calendarCard() {
     view = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
     draw();
   };
-  go.onclick = () => { if (picked) { lastPicked = picked; send(T().dateText(picked.getDate(), T().months[picked.getMonth()], T().days[picked.getDay()])); } };
+  go.onclick = () => { if (picked) { if (card.closest('.nf-side')) closeSide(); lastPicked = picked; send(T().dateText(picked.getDate(), T().months[picked.getMonth()], T().days[picked.getDay()])); } };
   draw();
   return card;
 }
@@ -866,9 +886,12 @@ function updateBadge() {
   const n = biz ? requests.filter((r) => r.state !== 'confirmed').length + alerts.filter((a) => !a.done).length : 0;
   const head = $('.nf-ch-head');
   let badge = head.querySelector(':scope > .nf-badge');
-  if (!n) { badge?.remove(); lastBadge = 0; return; }
+  let tb = rpToggle.querySelector('.nf-badge');
+  if (!n) { badge?.remove(); tb?.remove(); lastBadge = 0; return; }
   if (!badge) { badge = el('span', 'nf-badge'); head.appendChild(badge); }
-  badge.textContent = String(n);
+  if (!tb) { tb = el('span', 'nf-badge'); rpToggle.appendChild(tb); }
+  badge.textContent = tb.textContent = String(n);
+  if (n > lastBadge) { tb.classList.remove('is-pop'); void tb.offsetWidth; tb.classList.add('is-pop'); }
   if (n > lastBadge) { badge.classList.remove('is-pop'); void badge.offsetWidth; badge.classList.add('is-pop'); }
   lastBadge = n;
 }
@@ -1063,6 +1086,8 @@ function applyLang() {
   input.placeholder = u.ask; input.setAttribute('aria-label', u.message);
   sendBtn.setAttribute('aria-label', u.send);
   $('[data-action="back"]').setAttribute('aria-label', u.back);
+  $('.nf-change-t').textContent = u.change;
+  rpToggle.setAttribute('aria-label', u.reportBtn); rpToggle.title = u.reportBtn;
   $('[data-action="report"]').setAttribute('aria-label', u.openReport);
   $('[data-action="close-report"]').setAttribute('aria-label', u.closeReport);
   $('.nf-ch-foot').lastElementChild.textContent = u.credit;
