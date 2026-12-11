@@ -360,6 +360,7 @@ function enter(wheelIndex) {
   app.classList.remove('is-leaving', 'is-entering'); void app.offsetWidth; app.classList.add('is-entering');
   clearTimeout(enter.t); enter.t = setTimeout(() => app.classList.remove('is-entering'), 2700); // the glass needs the entrance to be over
   start(wheelIndex);
+  followHead(); setTimeout(followHead, 1200);
 }
 
 function backToSelector() {
@@ -457,16 +458,39 @@ fitViewport();
 const rpToggle = $('[data-action="toggle-report"]');
 $('.nf-brand').addEventListener('click', (e) => { e.preventDefault(); if (root.dataset.state === 'chat') backToSelector(); });
 function setReportShown(on) { app.classList.toggle('rp-show', on); rpToggle.classList.toggle('is-on', on); rpToggle.setAttribute('aria-pressed', on); }
-rpToggle.onclick = () => setReportShown(!app.classList.contains('rp-show'));
+rpToggle.onclick = () => { setReportShown(!app.classList.contains('rp-show')); followHead(); };
+
+// desktop title bar sits exactly over the chat column (and always ends before the report button)
+const headEl = $('.nf-ch-head');
+function placeHead() {
+  if (!isDesktop() || root.dataset.state !== 'chat') return;
+  const r = scroller.getBoundingClientRect();
+  const t = rpToggle.getBoundingClientRect();
+  const w = Math.max(200, Math.min(r.width, (t.width ? t.left : innerWidth) - 16 - r.left));
+  headEl.style.setProperty('--hl', `${Math.round(r.left)}px`);
+  headEl.style.setProperty('--hw', `${Math.round(w)}px`);
+}
+function followHead() { const end = performance.now() + 900; const step = () => { placeHead(); if (performance.now() < end) requestAnimationFrame(step); }; requestAnimationFrame(step); }
+addEventListener('resize', placeHead);
 
 // desktop: the calendar opens as a panel on the left, under the logo, and closes once a day is chosen
 const side = $('.nf-side');
-function openSide(node) { side.replaceChildren(node); side.classList.add('is-open'); app.classList.add('side-open'); }
-function closeSide() { side.classList.remove('is-open'); app.classList.remove('side-open'); setTimeout(() => { if (!side.classList.contains('is-open')) side.replaceChildren(); }, 600); }
+function openSide(node) { side.replaceChildren(node); side.classList.add('is-open'); app.classList.add('side-open'); followHead(); }
+function closeSide() { side.classList.remove('is-open'); app.classList.remove('side-open'); followHead(); setTimeout(() => { if (!side.classList.contains('is-open')) side.replaceChildren(); }, 600); }
 
 // footer: inside the chat on phones; on desktop it spans the screen (credit left, demo note right)
 const foot = $('.nf-ch-foot'), chatcol = $('.nf-chatcol');
-function placeFoot() { (isDesktop() ? app : chatcol).appendChild(foot); }
+function placeFoot() {
+  (isDesktop() ? app : chatcol).appendChild(foot);
+  // switching from desktop to a phone size: the open calendar moves into the chat
+  if (!isDesktop() && side.firstElementChild) {
+    const cal = side.firstElementChild;
+    const hint = msgs.querySelector('.nf-side-hint:last-of-type');
+    (hint || msgs.lastElementChild).after(cal); hint?.remove();
+    side.classList.remove('is-open'); app.classList.remove('side-open');
+  }
+  placeHead();
+}
 matchMedia('(min-width: 1024px)').addEventListener('change', placeFoot);
 placeFoot();
 
@@ -596,7 +620,7 @@ function detailCells(details = []) {
   return grid;
 }
 function bookingCard(booking) {
-  const card = el('div', 'nf-card gstroke nf-wide');
+  const card = el('div', 'nf-card gstroke nf-wide nf-bk');
   card.append(el('span', 'nf-booking-ok', T().requestSent), el('div', 'nf-booking-title', booking.title || T().request));
   if (booking.items?.length) card.appendChild(invoice(booking.items, booking.total));
   card.appendChild(detailCells(booking.details));
