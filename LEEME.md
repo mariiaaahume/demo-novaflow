@@ -6,8 +6,11 @@
 |---|---|---|
 | `index.html` | La página de la demo (la sección "Pruébalo") | Sí, al maquetar tu diseño |
 | `demo/demo.css` | El aspecto: colores, tipografía, animaciones | **Sí, aquí va tu diseño** |
-| `demo/businesses.js` | El contenido: los 3 negocios, sus textos, precios, preguntas sugeridas y fotos | **Sí, aquí escribes los textos** |
-| `demo/img/` | Las fotos (ahora son de relleno) | Sí, cámbialas por las tuyas con el mismo nombre |
+| `demo/businesses.js` | Lo que se ve: nombres, bienvenidas, preguntas sugeridas y fichas de producto con foto | **Sí, aquí escribes los textos** |
+| `api/_kb.js` | Lo que sabe la IA: las bases de conocimiento de cada negocio | Sí, si cambian datos del negocio |
+| `demo/assets/bg.mp4` | El vídeo de fondo | Puedes cambiarlo por otro con el mismo nombre |
+| `demo/fonts/` | La tipografía Poppins | No |
+| `demo/img/` | Las fotos de los productos | Sí, cámbialas por las tuyas con el mismo nombre |
 | `demo/demo.js` | Lo que hace funcionar el chat en la página | No hace falta |
 | `api/chat.js` | El "camarero de cocina" que habla con la IA en Vercel | No hace falta |
 | `package.json` | Una ficha técnica que necesita Vercel | No |
