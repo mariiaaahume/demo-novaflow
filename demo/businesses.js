@@ -1,40 +1,58 @@
 // ─────────────────────────────────────────────────────────────
-// THE CONTENT OF THE DEMO. Edit texts, prices and photos here.
-// Used by the page (what you see) AND by the AI (what it knows).
+// WHAT THE PAGE SHOWS for each business. Edit texts, prices and photos here.
+// What the AI KNOWS lives in api/_kb.js (Maria's knowledge bases).
 // ─────────────────────────────────────────────────────────────
 
 export const BUSINESSES = {
   pizzeria: {
     id: 'pizzeria',
-    label: 'Restaurant',
-    emoji: '🍕',
-    name: 'Forno Lucia',
-    type: 'Neapolitan pizzeria',
-    cardText: 'Table bookings, menu questions, allergies',
-    welcome: "Hi! I'm the Forno Lucia assistant 🍕 Want to book a table, see the menu or ask anything?",
-    chips: ['See the menu', 'Book a table', 'Do you have gluten-free?', 'Do you do takeaway?'],
+    name: 'La Piccola Trattoria',
+    logo: 'demo/logos/pizzeria.png',
+    type: 'family Italian restaurant and pizzeria on the seafront in Cullera, Valencia',
+    real: true, // a real business: the chat says it is a concept demo, not affiliated
+    welcome: "Ciao! Welcome to La Piccola Trattoria, your Italian restaurant by the sea in Cullera 🍕 I can show you our pizzas, help you request a table or prepare a takeaway order. What do you fancy today?",
+    chips: ['I want a table today', 'Show me the pizzas', 'Can I pay by card?', 'Any homemade desserts?'],
+    // Product cards the assistant can show. Keys must match the [photos: …] ids in api/chat.js.
     photos: {
-      margherita: { title: 'Margherita', price: '€11', img: 'demo/img/margherita.svg' },
-      diavola: { title: 'Diavola', price: '€13', img: 'demo/img/diavola.svg' },
-      tartufo: { title: 'Tartufo', price: '€16', img: 'demo/img/tartufo.svg' },
+      funghi: { title: 'Pizza Funghi', price: '12,50 €', img: 'demo/img/funghi.jpg' },
+      prosciutto: { title: 'Pizza Prosciutto Crudo', price: '14,50 €', img: 'demo/img/prosciutto.jpg' },
+      chorizo: { title: 'Chorizo e Gorgonzola', price: '15,00 €', img: 'demo/img/chorizo.jpg' },
+      trattoria: { title: 'La Piccola Trattoria', price: '15,50 €', img: 'demo/img/trattoria.jpg' },
+      tiramisu: { title: 'Tiramisù', price: '7,50 €', img: 'demo/img/tiramisu.jpg' },
+      pannacotta: { title: 'Panna Cotta', price: '7,50 €', img: 'demo/img/pannacotta.jpg' },
     },
-    bookingNeeds: 'day, time, number of people, name',
-    escalate: 'groups of more than 8 people, complaints about an order, refunds, serious allergies or coeliac safety guarantees',
-    facts: `- Address: Calle del Horno 8, Madrid (fictional).
-- Open Tuesday to Sunday 13:00–16:00 and 20:00–23:30. Closed on Mondays.
-- Menu: Margherita €11, Diavola (spicy salami) €13, Tartufo (truffle cream, mushrooms) €16, Quattro Formaggi €14, Burrata salad €10, Tiramisù €6.
-- Gluten-free base +€2, made in the same kitchen (cross-contamination possible). Vegan cheese available on any pizza.
-- Takeaway: order by phone, ready in 20 minutes, 10% off. Delivery only through Glovo.
-- Tables for up to 8 people. Terrace with 6 tables (heated in winter).`,
+    address: 'Avenida de Alicante, 2, 46400 Cullera, Valencia',
+    // Takeaway menu for the order builder (prices from the knowledge base). Minimum online order: 20 €.
+    minOrder: 20,
+    menu: [
+      { id: 'marguerita', name: 'Pizza Marguerita', price: 10.5, cat: 'pizza' },
+      { id: 'napoli', name: 'Pizza Napoli', price: 12.5, cat: 'pizza' },
+      { id: 'funghi', name: 'Pizza Funghi', price: 12.5, cat: 'pizza' },
+      { id: 'cotto', name: 'Pizza Prosciutto Cotto', price: 13.5, cat: 'pizza' },
+      { id: 'formaggi', name: 'Pizza 4 Formaggi', price: 14, cat: 'pizza' },
+      { id: 'crudo', name: 'Pizza Prosciutto Crudo', price: 14.5, cat: 'pizza' },
+      { id: 'chorizo', name: 'Pizza Chorizo e Gorgonzola', price: 15, cat: 'pizza' },
+      { id: 'carbonara', name: 'Pizza Carbonara', price: 15.5, cat: 'pizza' },
+      { id: 'trattoria', name: 'La Piccola Trattoria', price: 15.5, cat: 'pizza' },
+      { id: 'mare', name: 'Pizza ai Frutti di Mare', price: 18.5, cat: 'pizza' },
+      { id: 'calzone', name: 'Calzone', price: 14, cat: 'pizza' },
+      { id: 'focaccia', name: 'Focaccia Tomate y Ajo', price: 8, cat: 'starter' },
+      { id: 'lasagna', name: 'Lasagna Casereccia', price: 14.5, cat: 'pasta' },
+      { id: 'tiramisu', name: 'Tiramisú', price: 7.5, cat: 'dessert' },
+      { id: 'pannacotta', name: 'Panna Cotta', price: 7.5, cat: 'dessert' },
+      { id: 'cheesecake', name: 'Cheesecake New York', price: 7.5, cat: 'dessert' },
+    ],
+    openDays: [0, 4, 5, 6], // Thu–Sun (closed Mon–Wed)
+    times: ['13:30', '14:30', '20:30', '21:30'],
+    bookingNeeds: 'for a table: 1) number of people, 2) date, 3) preferred time, 4) terrace or indoors. For a takeaway order: products and quantities, extras, pickup time (minimum online order 20 €)',
+    escalate: 'allergies or intolerances, complaints, groups whose capacity must be checked, anything about drinks prices, payment methods or pets',
   },
 
   hotel: {
     id: 'hotel',
-    label: 'Hotel',
-    emoji: '🏨',
     name: 'Casa Lumen',
-    type: 'boutique hotel',
-    cardText: 'Room bookings, stay questions, guest requests',
+    type: 'boutique hotel in Madrid (fictional)',
+    real: false,
     welcome: 'Welcome to Casa Lumen! I can help you book a room or answer anything about your stay.',
     chips: ['See the rooms', 'Book a room', 'Can I bring my dog?', 'How do I get from the airport?'],
     photos: {
@@ -42,41 +60,42 @@ export const BUSINESSES = {
       suite: { title: 'Junior Suite', price: '€180 / night', img: 'demo/img/suite.svg' },
       terrace: { title: 'Terrace Room', price: '€220 / night', img: 'demo/img/terrace.svg' },
     },
-    bookingNeeds: 'check-in and check-out dates, number of guests, room type, name',
+    openDays: [0, 1, 2, 3, 4, 5, 6],
+    times: ['Check-in 15:00', 'Check-in 18:00', 'Late check-in'],
+    bookingNeeds: '1) number of guests, 2) check-in date, 3) number of nights, 4) room type',
     escalate: 'cancelling or changing an existing booking, complaints, payment problems, group bookings of more than 3 rooms',
-    facts: `- Address: Calle de la Luz 12, Madrid (fictional). 24 rooms.
-- Rooms: Classic Double €120/night (2 guests), Junior Suite €180/night (up to 3 guests, sitting area), Terrace Room €220/night (2 guests, private terrace with city views).
-- Check-in from 15:00, check-out until 12:00. Early check-in / late check-out €25, subject to availability.
-- Breakfast 7:00–11:00, €18 per person, vegan and gluten-free options.
-- Small dogs welcome, €20/night. Free Wi-Fi.
-- Parking: partner garage 200 m away, €25/night.
-- Free cancellation up to 48 h before arrival.
-- Rooftop bar 18:00–00:00. Spa (sauna + massage) 10:00–21:00, massages from €60.
-- Airport: 25 min by taxi (fixed fare ~€33) or Metro line 8.`,
   },
 
   salon: {
     id: 'salon',
-    label: 'Hair salon',
-    emoji: '💇',
-    name: 'Estudio Nácar',
-    type: 'hair salon',
-    cardText: 'Appointments, services and prices, stylists',
-    welcome: "Hi! I'm the Estudio Nácar assistant ✨ Shall I book you an appointment or show you our services?",
-    chips: ['Services and prices', 'Book an appointment', 'Who does balayage?', 'See your work'],
-    photos: {
-      balayage: { title: 'Balayage', price: 'from €85', img: 'demo/img/balayage.svg' },
-      bob: { title: 'Bob cut', price: '€38', img: 'demo/img/bob.svg' },
-      copper: { title: 'Copper colour', price: 'from €55', img: 'demo/img/copper.svg' },
-    },
-    bookingNeeds: 'service, day, time, name (stylist optional)',
-    escalate: 'complaints about a previous service, allergic reactions to products, bridal or event packages',
-    facts: `- Address: Calle Nácar 3, Madrid (fictional).
-- Open Tuesday to Saturday 10:00–20:00. Closed Sunday and Monday.
-- Services: Women's cut €38 (45 min), Men's cut €22 (30 min), Balayage from €85 (about 2 h 30 min), Full colour from €55 (1 h 30 min), Keratin treatment from €120 (2 h).
-- Stylists: Lucía (colour and balayage), Marco (cuts), Inés (treatments).
-- Free cancellation up to 24 h before the appointment.
-- A skin allergy test is recommended 48 h before a first colour service.`,
+    name: 'José Luis Estilistas',
+    logo: 'demo/logos/salon.png',
+    type: 'hair salon in Cullera, Valencia',
+    real: true,
+    welcome: "Hi! Welcome to José Luis Estilistas, your hair salon in Cullera ✨ I can tell you about our cuts and colour services, help with a change of look or request an appointment. How can we help you today?",
+    chips: ['What services do you offer?', 'Request an appointment', 'I want a change of look', 'Are you open on Saturdays?'],
+    photos: {},
+    address: 'Carrer de La Marina, 16, 46400 Cullera, Valencia',
+    openDays: [2, 3, 4, 5, 6], // Tue–Sat (closed Sun–Mon)
+    times: ['10:00', '12:00', '17:00', '18:30'],
+    bookingNeeds: '1) service, 2) preferred day, 3) preferred time, 4) preferred stylist (optional)',
+    escalate: 'prices (there is no public price list: give the phone), allergies to dyes or products, scalp problems, bridal or event styling, cancellations',
+  },
+
+  dental: {
+    id: 'dental',
+    name: 'HC Clínica Dental',
+    logo: 'demo/logos/dental.png',
+    type: 'family dental clinic in Cullera, Valencia',
+    real: true,
+    welcome: "Hello! Welcome to HC Clínica Dental in Cullera 🦷 I can help you with information about our treatments, opening hours, financing and requesting an appointment. Your first visit is free. How can I help?",
+    chips: ['Is the first visit free?', 'How much is an implant?', 'Do you do Invisalign?', 'I have a toothache'],
+    photos: {},
+    address: 'Carrer Agustín Oliver, 6, 46400 Cullera, Valencia',
+    openDays: [1, 2, 3, 4, 5], // Mon–Fri (weekend hours not published)
+    times: ['10:00', '12:30', '16:00', '17:30'],
+    bookingNeeds: '1) general reason for the visit, 2) new or existing patient, 3) preferred day, 4) preferred time slot',
+    escalate: 'pain, swelling, trauma or any urgency (give the emergency numbers; for breathing or swallowing difficulty or severe bleeding: call 112), clinical questions or diagnoses, medication, financing approval',
   },
 };
 
@@ -88,9 +107,23 @@ export const WHEEL = [
   { label: 'Hotel', word: 'a hotel', business: 'hotel', icon: 'hotel' },
   { label: 'Pizzeria', word: 'a pizzeria', business: 'pizzeria', icon: 'pizza', start: true },
   { label: 'Hair salon', word: 'a hair salon', business: 'salon', icon: 'salon' },
-  { label: 'Dental clinic', word: 'a dental clinic', locked: true },
+  { label: 'Dental clinic', word: 'a dental clinic', business: 'dental', icon: 'tooth' },
   { label: 'Real estate', word: 'a real estate agency', locked: true },
 ];
+
+// Special days the assistant and the calendar know about (month-day)
+export const SPECIAL_DAYS = {
+  '12-06': { en: 'Constitution Day', es: 'Día de la Constitución' },
+  '12-08': { en: 'Immaculate Conception (bank holiday)', es: 'la Inmaculada (festivo)' },
+  '12-24': { en: 'Christmas Eve', es: 'Nochebuena' },
+  '12-25': { en: 'Christmas Day', es: 'Navidad' },
+  '12-31': { en: "New Year's Eve", es: 'Nochevieja' },
+  '01-01': { en: "New Year's Day", es: 'Año Nuevo' },
+  '01-05': { en: 'Three Kings Eve', es: 'la noche de Reyes' },
+  '01-06': { en: 'Three Kings Day', es: 'el día de Reyes' },
+  '02-14': { en: "Valentine's Day", es: 'San Valentín' },
+  '03-19': { en: 'San José (Fallas, bank holiday)', es: 'San José (Fallas, festivo)' },
+};
 
 // Where "Book a call" sends people at the end of the demo (e.g. your Calendly link).
 export const CALL_URL = 'https://calendly.com/';

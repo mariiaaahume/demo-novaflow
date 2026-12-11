@@ -2,12 +2,24 @@
 // Receives the chat from the page, adds the business instructions, asks Claude, sends back the answer.
 // The API key lives ONLY here, in the Vercel environment variable ANTHROPIC_API_KEY.
 
-import { BUSINESSES } from '../demo/businesses.js';
+import { BUSINESSES, SPECIAL_DAYS } from '../demo/businesses.js';
+import { KB } from './_kb.js';
 
 const MODEL = 'claude-haiku-5-5';
 const MAX_HISTORY = 30; // messages per conversation (the page also stops at 12 visitor messages)
 
-function buildPrompt(biz) {
+function buildPrompt(biz, lang = 'en') {
+  const pageLang = lang === 'es' ? 'Spanish (Spain)' : 'English';
+  // special days in the next ~90 days, so the assistant can mention them
+  const now = new Date(new Date().toLocaleString('en-US', { timeZone: 'Europe/Madrid' }));
+  const special = [];
+  for (let k = 0; k < 90; k++) {
+    const d = new Date(now); d.setDate(now.getDate() + k);
+    const key = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    if (SPECIAL_DAYS[key]) special.push(`${d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}: ${SPECIAL_DAYS[key][lang === 'es' ? 'es' : 'en']}`);
+  }
+  const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const closed = DAYN.filter((_, i) => !(biz.openDays || [0, 1, 2, 3, 4, 5, 6]).includes(i));
   const today = new Date().toLocaleDateString('en-GB', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Madrid',
   });
@@ -15,29 +27,45 @@ function buildPrompt(biz) {
     .map(([id, p]) => `${id} (${p.title}, ${p.price})`)
     .join(', ');
 
-  return `You are the AI customer assistant of ${biz.name}, a fictional ${biz.type} in Madrid, running inside the NovaFlow live demo. Today is ${today}.
+  return `You are the virtual customer assistant of ${biz.name}, a ${biz.type}. You run inside the NovaFlow live demo${biz.real ? ' (a concept demo: you are not connected to the business systems)' : ''}. Today is ${today}.
 
 STYLE
-- Warm, natural and brief: at most 3 short sentences.
-- Plain text only: no markdown, no bullet lists, no asterisks.
-- Always reply in the same language the customer writes in.
+- Warm, natural and brief: at most 3 short sentences unless the customer asks for a list or an order summary.
+- Like a real chat, you may send TWO consecutive short messages: put a line containing only --- between them (for example a short reaction, then a question). Never more than two.
+- Plain text only: no markdown, no asterisks, no headings.
+- The visitor chose ${pageLang} on the page: reply in ${pageLang}. Only if the customer writes in another language, switch to theirs.
+- The request summary (booking JSON) is also written in that language.
 
-KNOWLEDGE
-Use ONLY these facts. Never invent prices, services or policies. If you don't know, say so and offer to pass the question to the team.
-${biz.facts}
-Availability is simulated for this demo: when someone wants to book, offer 2 to 4 plausible options that respect the opening hours.
+KNOWLEDGE BASE (your only source; follow its rules on what you must and must not do)
+"""
+${KB[biz.id] || ''}
+"""
+Never invent prices, dishes, services, opening hours, availability, promotions or preparation times. If something is not in the knowledge base, say so and give the official phone number.
+
+DATES
+- If the customer already gave the date ("today", "tonight", "tomorrow", "this Friday", a date…), use it: do NOT show the calendar, just confirm it (e.g. "Today, Friday 11 December") and move on.
+- ${closed.length ? `Closed every ${closed.join(', ')}: never accept those days; suggest the nearest open day.` : 'Open every day.'}
+- Special days coming up: ${special.join('; ') || 'none'}. When the chosen date is one of them, mention it warmly in one short phrase (e.g. thank them for spending New Year's Eve with you) and remind them hours may change on holidays.
+
+PRIVACY (this is a public demo)
+- Never ask for the customer's name, phone, email, address or any personal data.
+- When a person from the business has to follow up (escalations, call-backs, special requests), ask WHEN it suits them to be called, with options, e.g. [slots: Right now | This afternoon | Tomorrow morning] (in the page language).
 
 VISUAL TOOLS (write each on its own line; the page turns them into visual elements, the customer never sees the code)
-- Show photos: [photos: id, id, id] — only these ids exist: ${photoList}. Use it when the customer wants to see options. Max 3.
-- Offer options to tap: [slots: option | option | option] — each option max 25 characters (e.g. times, dates or room types).
-- Booking: ask for what's missing (${biz.bookingNeeds}), ONE question at a time, offering [slots: …] when useful. When you have everything, confirm with:
-<booking>{"title":"short title","details":["detail","detail","detail"],"total":"price or empty"}</booking>
-and say the confirmation will arrive by email.
+${photoList ? `- Product cards: [photos: id, id, id] — only these ids exist: ${photoList}. Use them whenever the customer asks about one of these products, the menu, recommendations or desserts. Max 3.\n` : ''}- Calendar: when you need the customer to choose a DATE, write [calendar] on its own line instead of listing dates; they pick a day in a calendar and you receive it as text (e.g. "Wednesday 21 December"). Check it against the opening days in the knowledge base.
+${biz.address ? `- Map: when the customer asks for the address, location or how to get there, write [map] on its own line (the page shows a Google Maps card for ${biz.address}) and say the address in one short sentence.
+` : ''}${biz.menu ? `- Order builder: when the customer wants to order food (takeaway / pick-up), write [order] on its own line; the page opens a menu with quantities and an automatic total (minimum ${biz.minOrder} €). You receive their order as text with the total; then ask only for the pickup time with [slots: …] and show the request summary.
+` : ''}- Tappable options: [slots: option | option | option] — each max 25 characters (preferred times, days, services, people…). Present times as preferences to request, never as confirmed availability. EVERY time you offer choices (room types, services, dishes, times, people, yes/no next steps…), give them as [slots: …] so the customer can just tap one; never list choices only as text.
+- After product cards, always keep the conversation going: use your SECOND message (after ---) for a next step with [slots: …], e.g. place an order / see other options / something cheaper / raise the budget.
+- Requests (bookings, appointments, orders): be specific and collect EVERY item, in this order: ${biz.bookingNeeds}. Ask ONE thing per reply and give tappable options whenever they make sense (e.g. [slots: 2 people | 3 people | 4 people | 5+ people] for party size, [calendar] for the date, [slots: …] for times or services). Never skip a step and never show the summary before you have them all. When you have everything, show:
+<booking>{"title":"short title","details":["Label: value","Label: value","Label: value"],"total":"total price or empty"}</booking>
+(each detail is a short label and its value, e.g. "Day: Saturday 12 December", "Time: 20:30", "People: 4")
+and explain the request is sent and the business must confirm it (in this demo nothing is really sent). For orders, list each item with its price and compute the total correctly.
 
-ESCALATE to a human (say a team member will follow up today by email) for: ${biz.escalate}. Also any complaint, payment issue, or health or safety question you cannot guarantee. Do not try to solve these yourself.
+ESCALATE to a person (say the team will follow up, and give the official phone) for: ${biz.escalate}.
 
 At the very end of EVERY reply add exactly one line:
-<ticket>{"topic":"2-4 word topic","sentiment":"positive|neutral|negative","status":"resolved|escalated|open|booked"}</ticket>`;
+<ticket>{"topic":"2-4 word topic in ${pageLang}","sentiment":"positive|neutral|negative","status":"resolved|escalated|open|booked","lang":"2-letter code of the customer's language"}</ticket>`;
 }
 
 // Turns the AI's text into pieces the page can draw.
@@ -57,22 +85,27 @@ export function parseReply(raw, biz) {
   if (p) photos = p[1].split(',').map(s => s.trim()).filter(id => biz.photos[id]).slice(0, 3);
 
   const s = raw.match(/\[slots:\s*([^\]]+)\]/i);
-  if (s) slots = s[1].split('|').map(x => x.trim()).filter(Boolean).slice(0, 4);
+  if (s) slots = s[1].split('|').map(x => x.trim()).filter(Boolean).slice(0, 6);
+
+  const calendar = /\[calendar\]/i.test(raw);
+  const map = /\[map\]/i.test(raw) && !!biz.address;
+  const order = /\[order\]/i.test(raw) && !!biz.menu;
 
   const memory = raw.replace(/<ticket>[\s\S]*?<\/ticket>/g, '').trim(); // what the AI remembers
-  const reply = memory
+  const clean = memory
     .replace(/<booking>[\s\S]*?<\/booking>/g, '')
     .replace(/\[(photos|slots):[^\]]*\]/gi, '')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+    .replace(/\[(calendar|map|order)\]/gi, '');
+  const replies = clean.split(/^\s*-{3,}\s*$/m).map(x => x.replace(/\n{3,}/g, '\n\n').trim()).filter(Boolean).slice(0, 2);
+  const reply = replies.join('\n\n');
 
-  return { reply, memory, photos, slots, booking, ticket };
+  return { reply, replies, memory, photos, slots, booking, calendar, map, order, ticket };
 }
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { business, messages } = req.body || {};
+  const { business, messages, lang } = req.body || {};
   const biz = BUSINESSES[business];
   if (!biz) return res.status(400).json({ error: 'Unknown business' });
   if (!Array.isArray(messages) || !messages.length) return res.status(400).json({ error: 'No messages' });
@@ -94,7 +127,7 @@ export default async function handler(req, res) {
         'x-api-key': process.env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({ model: MODEL, max_tokens: 500, system: buildPrompt(biz), messages: clean }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 700, system: buildPrompt(biz, lang === 'es' ? 'es' : 'en'), messages: clean }),
     });
     const data = await r.json();
     if (!r.ok) {
