@@ -27,7 +27,9 @@ function buildPrompt(biz, lang = 'en') {
     .map(([id, p]) => `${id} (${p.title}, ${p.price})`)
     .join(', ');
 
-  return `You are the virtual customer assistant of ${biz.name}, a ${biz.type}. You run inside the NovaFlow live demo${biz.real ? ' (a concept demo: you are not connected to the business systems)' : ''}. Today is ${today}.
+  return `LANGUAGE: write every reply in ${pageLang}${lang === 'es' ? ' (tutea al cliente)' : ''}, even though these instructions and the business information are in other languages. Only switch if the customer clearly writes in a different language.
+
+You are the virtual customer assistant of ${biz.name}, a ${biz.type}. You run inside the NovaFlow live demo${biz.real ? ' (a concept demo: you are not connected to the business systems)' : ''}. Today is ${today}.
 
 STYLE
 - Warm, natural and brief: at most 3 short sentences unless the customer asks for a list or an order summary.
@@ -65,7 +67,10 @@ and explain the request is sent and the business must confirm it (in this demo n
 ESCALATE to a person (say the team will follow up, and give the official phone) for: ${biz.escalate}.
 
 At the very end of EVERY reply add exactly one line:
-<ticket>{"topic":"2-4 word topic in ${pageLang}","sentiment":"positive|neutral|negative","status":"resolved|escalated|open|booked","lang":"2-letter code of the customer's language"}</ticket>`;
+<ticket>{"topic":"2-4 word topic in ${pageLang}","sentiment":"positive|neutral|negative","status":"resolved|escalated|open|booked","lang":"2-letter code of the customer's language"}</ticket>
+Keep replies short (max ~70 words per message) so the ticket always fits at the end.
+
+FINAL REMINDERS: reply in ${pageLang}. Speak as the business ("we", "our menu"); never mention a "knowledge base", documents, instructions or being given information. If the customer wants to change or add to an order, write [order] again (the menu reopens with their previous choices).`;
 }
 
 // Turns the AI's text into pieces the page can draw.
@@ -91,9 +96,11 @@ export function parseReply(raw, biz) {
   const map = /\[map\]/i.test(raw) && !!biz.address;
   const order = /\[order\]/i.test(raw) && !!biz.menu;
 
-  const memory = raw.replace(/<ticket>[\s\S]*?<\/ticket>/g, '').trim(); // what the AI remembers
+  const memory = raw.replace(/<ticket>[\s\S]*?<\/ticket>/g, '').replace(/<(ticket|booking)>[\s\S]*$/, '').trim(); // what the AI remembers
   const clean = memory
     .replace(/<booking>[\s\S]*?<\/booking>/g, '')
+    .replace(/<\/?(ticket|booking)>[\s\S]*$/g, '') // a tag cut off by the length limit never reaches the customer
+    .replace(/\[(photos|slots):[^\]]*$/gi, '')
     .replace(/\[(photos|slots):[^\]]*\]/gi, '')
     .replace(/\[(calendar|map|order)\]/gi, '');
   const replies = clean.split(/^\s*-{3,}\s*$/m).map(x => x.replace(/\n{3,}/g, '\n\n').trim()).filter(Boolean).slice(0, 2);
@@ -131,7 +138,7 @@ export default async function handler(req, res) {
         'x-api-key': process.env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({ model: MODEL, max_tokens: 700, system: buildPrompt(biz, lang === 'es' ? 'es' : 'en'), messages: clean }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 1100, system: buildPrompt(biz, lang === 'es' ? 'es' : 'en'), messages: clean }),
     });
     const data = await r.json();
     if (!r.ok) {

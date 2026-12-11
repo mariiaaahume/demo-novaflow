@@ -8,7 +8,7 @@
 @font-face { font-family: "Poppins"; font-weight: 600; font-display: swap; src: url("fonts/poppins-latin-600-normal.woff2") format("woff2"); }
 
 :root {
-  --u: max(1.1px, calc(min(100vw / 1280, 100dvh / 776) * 1.25));
+  --u: clamp(1px, calc(min(100vw / 1280, 100dvh / 776) * 1.05), 1.3px);
   --shift: calc(12 * var(--u));              /* the frame's content sits ~12px right of centre */
   --ink: #ffffff;
   --ink-soft: rgba(255, 255, 255, 0.72);
@@ -34,7 +34,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--navy); color: var(--ink); font-family: var(--font); overflow: hidden; overflow: clip; -webkit-font-smoothing: antialiased; }
+html { background: linear-gradient(180deg, var(--bar-top, #96a1e4) 0 50%, var(--bar-bottom, #3d4186) 50% 100%); background-attachment: fixed; }
+body { background: transparent; color: var(--ink); font-family: var(--font); overflow: hidden; overflow: clip; -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 .nf { position: relative; height: 100vh; height: 100dvh; min-height: 560px; overflow: hidden; overflow: clip; isolation: isolate; }
@@ -66,7 +67,7 @@ button { font: inherit; color: inherit; }
 .nf[data-state="ready"] .nf-loader-count, .nf[data-state="ready"] .nf-loader-cross { opacity: 0; }
 
 /* ───────── Background: the Figma frame, scaled to cover the screen, anchored at the bottom ───────── */
-.nf-bg { position: absolute; inset: 0; z-index: -1; overflow: hidden;
+.nf-bg { position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; z-index: -1; overflow: hidden;
   background: linear-gradient(90deg, #96a5db 0%, #93a4d4 28.8%, #9eaed7 38.5%, #adc0df 49.1%, #c1d7e9 63.5%, #d0e3f1 73.8%, #d1e3f1 100%); }
 .nf-bg-stage { position: absolute; left: 50%; bottom: 0; width: max(100vw, calc(100dvh * 1280 / 776)); aspect-ratio: 1280 / 776; transform: translateX(-50%); }
 .nf-bg-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: translate3d(var(--px, 0), var(--py, 0), 0) scale(1.03); transition: filter 1.2s ease; }
@@ -78,6 +79,9 @@ button { font: inherit; color: inherit; }
 .nf-bg-top { position: absolute; left: 0; right: 0; top: 0; height: 36.6%; background: linear-gradient(180deg, #91a2ec, rgba(170,185,244,0)); } /* Rectangle 9794 */
 .nf[data-state="chat"] .nf-bg-video { filter: saturate(1.1) blur(6px) brightness(.85); }
 .nf-bg-chat { position: absolute; inset: 0; background: rgba(60,65,135,.55); opacity: 0; transition: opacity 1s var(--ease); }
+.nf-bg::before, .nf-bg::after { content: ""; position: absolute; left: 0; right: 0; z-index: 3; pointer-events: none; }
+.nf-bg::before { top: 0; height: calc(env(safe-area-inset-top) + 28px); background: linear-gradient(180deg, var(--bar-top, #96a1e4), transparent); }
+.nf-bg::after { bottom: 0; height: calc(env(safe-area-inset-bottom) + 34px); background: linear-gradient(0deg, var(--bar-bottom, #3d4186), transparent); }
 .nf[data-state="chat"] .nf-bg-chat { opacity: 1; }
 
 /* ───────── Header (Figma: logo 51,44 · NovaFlow 86,51 · button 1125,43) ───────── */
@@ -137,6 +141,9 @@ button { font: inherit; color: inherit; }
 
 .nf-select { position: absolute; inset: 0; transition: opacity .6s var(--ease), transform .8s var(--ease); }
 .nf-hero { position: absolute; inset: 0 0 auto 0; }
+.nf-hero::before { content: ""; position: absolute; left: 50%; top: calc(90 * var(--u)); width: min(100vw, calc(820 * var(--u))); height: calc(230 * var(--u)); translate: -50% 0; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(62,64,140,.30), rgba(62,64,140,.12) 60%, transparent); filter: blur(10px); }
+.nf-question { text-shadow: 0 1px 2px rgba(45,45,120,.3), 0 2px 16px rgba(45,45,120,.35); }
 /* soft shade so white text stays readable when the video's light band passes behind it */
 .nf-hero h1, .nf-sub, .nf-question { text-shadow: 0 1px 14px rgba(35, 45, 130, .35); }
 /* Live demo pill (Figma 612,123 · 80 × 21 · fill #20BD9C 20 % · 1px gradient stroke #92FFE8 → #20BD9C) */
@@ -148,7 +155,7 @@ button { font: inherit; color: inherit; }
 .nf-hero h1 { position: absolute; left: 0; right: 0; top: calc(159 * var(--u)); margin: 0; translate: calc(10 * var(--u)) 0; text-align: center;
   font-weight: 500; font-size: calc(36 * var(--u)); line-height: 1.2; padding: 0 16px; text-wrap: balance; }
 .nf-sub { position: absolute; left: calc(50% + 12.5 * var(--u)); top: calc(212 * var(--u)); width: calc(305 * var(--u)); max-width: calc(100vw - 32px); margin: 0; translate: -50% 0;
-  text-align: center; font-weight: 200; font-size: calc(14 * var(--u)); line-height: 1.2; }
+  text-align: center; font-weight: 300; font-size: calc(14 * var(--u)); line-height: 1.25; text-shadow: 0 1px 2px rgba(45,45,120,.25), 0 2px 18px rgba(45,45,120,.35); }
 .nf-hero h1.nf-in { translate: calc(10 * var(--u)) 18px; }
 .nf[data-state="ready"] .nf-hero h1.nf-in { translate: calc(10 * var(--u)) 0; }
 .nf-sub.nf-in { translate: -50% 18px; }
@@ -254,6 +261,7 @@ button { font: inherit; color: inherit; }
 .nf-ch-live { position: absolute; left: calc(50% + 64 * var(--cu)); top: calc(27 * var(--cu)); width: calc(15 * var(--cu)); height: calc(15 * var(--cu)); border-radius: 50%;
   background: rgba(0,255,201,.2); display: grid; place-items: center; }
 .nf-ch-live i { width: calc(5 * var(--cu)); height: calc(5 * var(--cu)); border-radius: 50%; background: #00ffc9; animation: nf-pulse 1.8s ease-out infinite; }
+.nf-ch-text { display: contents; }
 .nf-ch-name { font-weight: 600; }
 .nf-ch-sub { font-weight: 300; }
 
@@ -331,7 +339,7 @@ button { font: inherit; color: inherit; }
 .nf-bk-cell { padding: calc(10 * var(--cu)) calc(10 * var(--cu)) 0 0; min-width: 0; }
 .nf-bk-cell + .nf-bk-cell { padding-left: calc(12 * var(--cu)); border-left: 1px solid rgba(255,255,255,.22); }
 .nf-bk-cell small { display: block; margin: 0 0 calc(2 * var(--cu)); font-size: calc(9.5 * var(--cu)); font-weight: 300; color: rgba(255,255,255,.75); }
-.nf-bk-cell b { display: block; font-size: calc(14.15 * var(--cu)); font-weight: 400; line-height: 1.25; }
+.nf-bk-cell b { overflow-wrap: anywhere; hyphens: auto; display: block; font-size: calc(14.15 * var(--cu)); font-weight: 400; line-height: 1.25; }
 .nf-wide .nf-bk-cells { grid-column: 1 / -1; }
 .nf-booking-total { margin-top: calc(12 * var(--cu)); font-size: calc(16 * var(--cu)); font-weight: 500; }
 .nf-card small { display: block; margin-top: calc(12 * var(--cu)); font-size: calc(9.5 * var(--cu)); font-weight: 300; color: rgba(255,255,255,.7); }
@@ -434,12 +442,23 @@ button { font: inherit; color: inherit; }
 /* ───────── Desktop: chat · report panel (MacBook Air 14) ───────── */
 @media (min-width: 1024px) {
   .nf-app { --cu: var(--u); --panel: clamp(320px, 27vw, 420px); }
-  .nf-chatcol { left: calc(170 * var(--u)); right: var(--panel); padding: calc(44 * var(--u)) 0 calc(14 * var(--u)); align-items: center; }
-  .nf-chatcol > * { width: min(calc(100% - 64px), calc(470 * var(--u))); }
+  .nf-chatcol { left: calc(170 * var(--u)); right: var(--panel); padding: calc(26 * var(--u)) 0 calc(30 * var(--u)); align-items: center; }
+  .nf-chatcol > * { width: min(calc(100% - 64px), calc(500 * var(--u))); }
+  .nf-msgs { font-size: calc(10.6 * var(--u)); gap: calc(10 * var(--u)); }
+  .nf-msg.user { padding: calc(7 * var(--u)) calc(12 * var(--u)); border-radius: calc(16 * var(--u)); background: rgba(255,255,255,.16); font-weight: 500; text-align: left; max-width: 78%; }
+  .nf-chip, .nf-slot { height: calc(24 * var(--u)); font-size: calc(10 * var(--u)); padding: 0 calc(12 * var(--u)); }
+  .nf-ch-dock { height: calc(46 * var(--u)); }
+  .nf-ch-input { min-height: calc(46 * var(--u)); border-radius: calc(23 * var(--u)); align-items: center; padding: 0 calc(6 * var(--u)) 0 calc(14 * var(--u)); }
+  .nf-ch-input textarea { font-size: calc(10.6 * var(--u)); }
+  .nf-ch-logo { margin: 0; width: calc(20 * var(--u)); height: calc(19 * var(--u)); }
+  .nf-ch-input button { width: calc(32 * var(--u)); height: calc(32 * var(--u)); }
+  .nf-ch-input.is-tall .nf-ch-logo, .nf-ch-input.is-tall button { align-self: flex-end; margin-bottom: calc(7 * var(--u)); }
+  .nf-ch-foot { position: absolute; bottom: 10px; left: calc(-170 * var(--u) + 24px); right: 24px; width: auto !important; margin: 0; flex-direction: row; justify-content: space-between; gap: 24px; font-size: 10px; opacity: .85; }
+  .nf-ch-foot > * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .nf-ch-head [data-action="report"] { visibility: hidden; }
-  .nf-ch-head { justify-content: center; min-height: calc(90 * var(--u)); }
+  .nf-ch-head { justify-content: center; min-height: calc(72 * var(--u)); }
   .nf-ch-head [data-action="back"] { position: absolute; left: 0; top: calc(7 * var(--u)); }
-  .nf-ch-scroll { margin-top: calc(20 * var(--u)); padding-inline: 0; }
+  .nf-ch-scroll { margin-top: calc(10 * var(--u)); padding-inline: 0; }
   .nf-photos { margin: 0; padding-inline: 2px; }
   .nf-cal { padding: calc(16 * var(--u)) calc(22 * var(--u)); }
   .nf-cal .nf-cal-title { margin: calc(14 * var(--u)) 0 calc(8 * var(--u)); font-size: calc(26 * var(--u)); }
@@ -548,6 +567,7 @@ button { font: inherit; color: inherit; }
 .nf-ch-input, .nf-photo {
   box-shadow: inset 1px 1px 0 rgba(255,255,255,.5), inset -1px -1px 0 rgba(255,255,255,.14), 0 6px 24px rgba(30,30,90,.10); }
 .nf-iconbtn, .nf-chip, .nf-slot, .nf-rp-tile, .nf-glassbtn { box-shadow: none; }
+.nf-card { min-width: 0; overflow-wrap: anywhere; }
 .nf-card { box-shadow: inset 1px 1px 0 rgba(255,255,255,.45), inset -1px -1px 0 rgba(255,255,255,.12), 0 20px 50px rgba(30,30,90,.16); }
 .nf-ch-avatar { box-shadow: inset 1px 1px 0 rgba(255,255,255,.7), inset -1px -1px 0 rgba(255,255,255,.25); }
 /* Chromium gets real refraction (glass.js); the tint is a bit lighter so the bend shows */
@@ -574,7 +594,7 @@ button { font: inherit; color: inherit; }
 
 /* ───────── Responsive (selector on phones) ───────── */
 @media (max-width: 640px) {
-  :root { --shift: 0px; }
+  :root { --shift: 0px; --u: 1.1px; }
   .nf-brand { left: 30px; top: 38px; gap: 9px; font-size: 15px; }
   .nf-logo { width: 26px; height: 25px; }
   .nf-header .btn-nav { right: 13px; top: 32px; height: 33px; min-width: 92px; padding: 0 16px; font-size: 10.6px; }
@@ -586,6 +606,41 @@ button { font: inherit; color: inherit; }
   .nf-sub, .nf[data-state="ready"] .nf-sub.nf-in { left: 50%; top: calc(250 * var(--u)); }
   .nf-question { font-size: calc(17 * var(--u)); padding-left: 0; }
   .nf-q-run { left: 0; }
+  /* wheel, arc, handle and hint on the exact centre */
+  .nf-wheel { left: 50%; }
+  .nf-arc { left: calc(50% + 6.5 * var(--u)); }
+  .nf-handle { left: calc(50% + .5 * var(--u)); }
+  .nf-hint { left: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .nf-soon { left: 50%; max-width: calc(100vw - 24px); }
+
+  /* chat on phones: NovaFlow bar stays on top; the business title as before, smaller;
+     ChatGPT-like margins, small text, and the input as low as Safari allows */
+  .nf-chatcol { padding: 80px 0 max(4px, env(safe-area-inset-bottom)); }
+  .nf-ch-head { padding: 0 14px; }
+  .nf-iconbtn { width: 34px; height: 34px; }
+  .nf-ch-id { font-size: 12px; line-height: 1.35; max-width: calc(100vw - 110px); }
+  .nf-ch-avatar { width: 30px; height: 30px; margin-bottom: 5px; }
+  .nf-ch-sub { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+  .nf-ch-live { left: calc(50% + 19px); top: 22px; width: 13px; height: 13px; }
+  .nf-ch-head > .nf-badge { right: 10px; top: -4px; }
+  .nf-ch-scroll { margin-top: 40px; padding: 14px 18px 8px; }
+  .nf-msgs { font-size: 14px; line-height: 1.5; gap: 12px; }
+  .nf-msg { max-width: 100%; }
+  .nf-msg.user { max-width: 82%; margin: 4px 0; padding: 8px 14px; border-radius: 18px; background: rgba(255,255,255,.2); font-weight: 500; text-align: left; }
+  .nf-more { margin: -6px 4px 4px; font-size: 12px; }
+  .nf-chips { padding: 0 14px; gap: 7px; }
+  .nf-chip, .nf-slot { height: 32px; padding: 0 14px; font-size: 13px; border-radius: 16px; }
+  .nf-slots { gap: 7px; }
+  .nf-ch-dock { height: 48px; margin: 6px 12px 0; }
+  .nf-ch-input { min-height: 48px; border-radius: 24px; padding: 0 5px 0 12px; align-items: center; gap: 8px; }
+  .nf-ch-logo { width: 22px; height: 21px; margin: 0; align-self: center; }
+  .nf-ch-input textarea { font-size: 14px; padding: 13px 0; }
+  .nf-ch-input button { width: 38px; height: 38px; align-self: center; margin: 0; }
+  .nf-ch-input.is-tall .nf-ch-logo, .nf-ch-input.is-tall button { align-self: flex-end; margin-bottom: 5px; }
+  .nf-ch-foot { margin-top: 5px; padding: 0 16px; font-size: 9.5px; line-height: 1.3; }
+  .nf-ch-foot > :last-child { display: none; }
+  .nf-disclaimer { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .nf-card { padding: 15px 16px; border-radius: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }

@@ -595,6 +595,7 @@ function mapCard() {
 const euro = (n) => n.toLocaleString(lang === 'es' ? 'es-ES' : 'en-GB', { style: 'currency', currency: 'EUR' });
 function orderCard() {
   const qty = {};
+  const setters = {};
   const card = el('div', 'nf-card gstroke nf-wide nf-order');
   card.append(el('div', 'nf-order-title', T().yourOrder), el('small', 'nf-order-min', T().minInfo(biz.minOrder)));
   const list = el('div', 'nf-order-list');
@@ -606,6 +607,7 @@ function orderCard() {
     minus.disabled = true;
     minus.setAttribute('aria-label', `− ${it.name}`); plus.setAttribute('aria-label', `+ ${it.name}`);
     const set = (v) => { qty[it.id] = Math.max(0, v); n.textContent = qty[it.id]; minus.disabled = !qty[it.id]; row.classList.toggle('is-on', !!qty[it.id]); update(); };
+    setters[it.name] = set;
     minus.onclick = () => set((qty[it.id] || 0) - 1);
     plus.onclick = () => set((qty[it.id] || 0) + 1);
     const name = el('div', 'nf-order-name'); name.append(el('b', null, it.name), el('span', null, euro(it.price)));
@@ -630,6 +632,8 @@ function orderCard() {
     go.disabled = t < biz.minOrder;
   }
   update();
+  // reopening the menu keeps what was already chosen
+  (lastOrder || []).forEach((o) => setters[o.name]?.(o.n));
   go.onclick = () => {
     const items = biz.menu.filter((it) => qty[it.id]).map((it) => `${qty[it.id]} × ${it.name}`).join(', ');
     lastOrder = biz.menu.filter((it) => qty[it.id]).map((it) => ({ name: it.name, n: qty[it.id], price: it.price }));
@@ -883,6 +887,18 @@ $('[data-action="report"]').onclick = openReport;
 $('[data-action="close-report"]').onclick = closeReport;
 
 initGlass(root);
+
+// the browser's top (clock) and bottom bars take the colour of the screen
+const themeMeta = document.querySelector('meta[name="theme-color"]');
+function syncBars() {
+  const chat = root.dataset.state === 'chat';
+  const top = chat ? '#6c6ab6' : '#96a1e4', bottom = chat ? '#5a58a4' : '#3d4186';
+  document.documentElement.style.setProperty('--bar-top', top);
+  document.documentElement.style.setProperty('--bar-bottom', bottom);
+  if (themeMeta) themeMeta.content = top;
+}
+new MutationObserver(syncBars).observe(root, { attributes: true, attributeFilter: ['data-state'] });
+syncBars();
 
 /* ───────── Helpers ───────── */
 function showChips(list) {
