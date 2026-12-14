@@ -4,8 +4,52 @@
 
 import { BUSINESSES, SPECIAL_DAYS } from '../demo/businesses.js';
 import { KB } from './_kb.js';
+import { randomUUID } from 'node:crypto';
+import { posthog } from './_posthog.js';
 
 const MODEL = 'claude-haiku-5-5';
+const SAFE_ID = /^[A-Za-z0-9\-_~.@()!':|]{1,100}$/; // characters PostHog accepts in $ai_session_id
+
+// PostHog AI Observability: manual $ai_generation capture for a raw Anthropic Messages API call (no SDK wrapper fits a plain fetch).
+// Never throws and never waits long (the client has a 2s AI timeout), so a PostHog outage cannot fail a call that succeeded.
+async function captureGeneration(req, { name, traceId, conversationId, input, startedAt, data, httpStatus, error }) {
+  if (!posthog) return;
+  try {
+    const distinctId = req.headers['x-posthog-distinct-id'];
+    const usage = data?.usage || {};
+    const output = (data?.content || []).filter((x) => x.type === 'text').map((x) => x.text).join('');
+    await posthog.captureAiImmediate({
+      distinctId: distinctId || traceId,
+      event: '$ai_generation',
+      properties: {
+        $ai_trace_id: traceId,
+        $ai_session_id: SAFE_ID.test(String(conversationId || '')) ? String(conversationId) : null,
+        $ai_span_name: name,
+        $ai_model: MODEL,
+        $ai_provider: 'anthropic',
+        $ai_input: input,
+        $ai_output_choices: error ? [] : [{ role: 'assistant', content: output }],
+        $ai_input_tokens: usage.input_tokens,
+        $ai_output_tokens: usage.output_tokens,
+        $ai_cache_read_input_tokens: usage.cache_read_input_tokens,
+        $ai_cache_creation_input_tokens: usage.cache_creation_input_tokens,
+        $ai_latency: (Date.now() - startedAt) / 1000,
+        $ai_http_status: httpStatus,
+        $ai_stop_reason: data?.stop_reason,
+        $ai_base_url: 'https://api.anthropic.com',
+        $ai_request_url: 'https://api.anthropic.com/v1/messages',
+        $ai_is_error: !!error,
+        ...(error ? { $ai_error: error } : {}),
+        // anonymous visitor without a PostHog id header: don't create a person per request
+        ...(distinctId ? {} : { $process_person_profile: false }),
+      },
+    });
+  } catch { /* observability must never break the reply */ }
+}
+// PostHog Logs: purpose-written lines only, sent through the dedicated posthog.logger (never request bodies or visitor text).
+function logLine(level, message, attributes) {
+  try { posthog?.logger[level](message, attributes); } catch { /* logging must never break the reply */ }
+}
 const MAX_HISTORY = 30; // messages per conversation (the page also stops at 12 visitor messages)
 
 function buildPrompt(biz, lang = 'en') {
@@ -113,24 +157,31 @@ export function parseReply(raw, biz) {
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const { business, messages, lang, mode, texts } = req.body || {};
+  const { business, messages, lang, mode, texts, conversationId } = req.body || {};
   if (mode === 'translate') {
     if (!Array.isArray(texts) || !texts.length || texts.length > 40) return res.status(400).json({ error: 'Nothing to translate' });
     if (!process.env.ANTHROPIC_API_KEY) return res.status(500).json({ error: 'Missing key' });
     const target = lang === 'es' ? 'Spanish (Spain)' : 'English';
+    const tTrace = randomUUID();
+    const tStart = Date.now();
+    let tInput = [], tReported = false;
     try {
+      const tSystem = `Translate each string of the JSON array into ${target}. Keep emojis, names of dishes, prices, times and line breaks. If a string is already in ${target}, return it unchanged. Answer ONLY with a JSON array of strings of the same length.`;
+      const tMessages = [{ role: 'user', content: JSON.stringify(texts.map((t) => String(t).slice(0, 800))) }];
+      tInput = [{ role: 'system', content: tSystem }, ...tMessages];
       const r = await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': process.env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({ model: MODEL, max_tokens: 2500,
-          system: `Translate each string of the JSON array into ${target}. Keep emojis, names of dishes, prices, times and line breaks. If a string is already in ${target}, return it unchanged. Answer ONLY with a JSON array of strings of the same length.`,
-          messages: [{ role: 'user', content: JSON.stringify(texts.map((t) => String(t).slice(0, 800))) }] }),
+        body: JSON.stringify({ model: MODEL, max_tokens: 2500, system: tSystem, messages: tMessages }),
       });
       const data = await r.json();
+      await captureGeneration(req, { name: 'translate_conversation', traceId: tTrace, conversationId, input: tInput, startedAt: tStart, data, httpStatus: r.status, error: r.ok ? undefined : (data?.error?.type || `HTTP ${r.status}`) });
+      tReported = true;
       const out = JSON.parse(((data.content || []).map((c) => c.text || '').join('').match(/\[[\s\S]*\]/) || ['[]'])[0]);
       if (!Array.isArray(out) || out.length !== texts.length) throw new Error('bad translation');
       return res.status(200).json({ texts: out });
     } catch (err) {
+      if (tInput.length && !tReported) await captureGeneration(req, { name: 'translate_conversation', traceId: tTrace, conversationId, input: tInput, startedAt: tStart, error: String(err?.name || 'Error') });
       return res.status(502).json({ error: 'Translation failed', reason: String(err?.message || err).slice(0, 120) });
     }
   }
@@ -151,7 +202,12 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: 'Missing key', reason: 'ANTHROPIC_API_KEY is not set in this Vercel project (Settings → Environment Variables), or the project was not redeployed after adding it.' });
   }
 
+  const traceId = randomUUID(); // one trace per turn (one visitor message and its reply)
+  const startedAt = Date.now();
+  let input = [], reported = false;
   try {
+    const system = buildPrompt(biz, lang === 'es' ? 'es' : 'en');
+    input = [{ role: 'system', content: system }, ...clean];
     const r = await fetch('https://api.anthropic.com/v1/messages', {
       method: 'POST',
       headers: {
@@ -159,19 +215,29 @@ export default async function handler(req, res) {
         'x-api-key': process.env.ANTHROPIC_API_KEY,
         'anthropic-version': '2023-06-01',
       },
-      body: JSON.stringify({ model: MODEL, max_tokens: 1100, system: buildPrompt(biz, lang === 'es' ? 'es' : 'en'), messages: clean }),
+      body: JSON.stringify({ model: MODEL, max_tokens: 1100, system, messages: clean }),
     });
     const data = await r.json();
+    await captureGeneration(req, { name: 'chat_reply', traceId, conversationId, input, startedAt, data, httpStatus: r.status, error: r.ok ? undefined : (data?.error?.type || `HTTP ${r.status}`) });
+    reported = true;
     if (!r.ok) {
+      logLine('error', 'chat reply failed: Anthropic returned an error', { business, http_status: r.status, error_type: data?.error?.type || 'unknown', latency_ms: Date.now() - startedAt });
+      await posthog?.flush().catch(() => {});
       console.error('Anthropic error', r.status, data);
       // a short, safe reason (never the key) so the page can show what is wrong
       const reason = `${r.status} ${data?.error?.type || ''}: ${(data?.error?.message || '').slice(0, 160)}`;
       return res.status(502).json({ error: 'The assistant is unavailable right now.', reason });
     }
     const raw = (data.content || []).filter(x => x.type === 'text').map(x => x.text).join('');
+    logLine('info', 'chat reply generated', { business, lang: lang === 'es' ? 'es' : 'en', turn_messages: clean.length, latency_ms: Date.now() - startedAt, output_tokens: data?.usage?.output_tokens });
+    await posthog?.flush().catch(() => {});
     return res.status(200).json(parseReply(raw, biz));
   } catch (err) {
     console.error(err);
+    logLine('error', 'chat handler threw an unexpected error', { business, error_name: String(err?.name || 'Error'), latency_ms: Date.now() - startedAt });
+    if (input.length && !reported) await captureGeneration(req, { name: 'chat_reply', traceId, conversationId, input, startedAt, error: String(err?.name || 'Error') });
+    posthog?.captureException(err, { distinctId: req.headers['x-posthog-distinct-id'] });
+    await posthog?.flush().catch(() => {});
     return res.status(500).json({ error: 'Something went wrong.', reason: String(err?.message || err).slice(0, 160) });
   }
 }

@@ -1,5 +1,8 @@
 {
   "name": "novaflow-demo",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "posthog-node": "~6.0"
+  }
 }
