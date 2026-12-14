@@ -108,7 +108,7 @@ const SEL = {
   '.nf-ch-avatar': 'button',
   '.nf-pill': 'pill',
   '.nf-ch-input': 'bar',
-  '.nf-card, .nf-photo, .nf-tile': 'card',
+  '.nf-cal, .nf-tile': 'card',
 };
 
 function scan(root) {

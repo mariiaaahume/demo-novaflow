@@ -475,9 +475,10 @@ function placeHead() {
 }
 function followHead() { const end = performance.now() + 900; const step = () => { placeHead(); if (performance.now() < end) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 addEventListener('resize', placeHead);
-app.addEventListener('wheel', (e) => {
+root.addEventListener('wheel', (e) => {
   if (root.dataset.state !== 'chat' || !isDesktop()) return;
-  if (e.target.closest('.nf-ch-scroll, .nf-report, .nf-side, .nf-order-list, textarea')) return;
+  if (e.target.closest('.nf-ch-scroll, .nf-report, .nf-side, .nf-order-list')) return;
+  const ta = e.target.closest('textarea'); if (ta && ta.scrollHeight > ta.clientHeight) return;
   scroller.scrollBy({ top: e.deltaY, behavior: 'auto' });
 }, { passive: true });
 
@@ -636,7 +637,7 @@ function detailCells(details = []) {
   return grid;
 }
 function bookingCard(booking) {
-  const card = el('div', 'nf-card gstroke nf-wide nf-bk');
+  const card = el('div', 'nf-card nf-wide nf-bk');
   card.append(el('span', 'nf-booking-ok', T().requestSent), el('div', 'nf-booking-title', booking.title || T().request));
   if (booking.items?.length) card.appendChild(invoice(booking.items, booking.total));
   card.appendChild(detailCells(booking.details));
@@ -648,7 +649,7 @@ function bookingCard(booking) {
 /* Google Maps card */
 function mapCard() {
   const q = encodeURIComponent(`${biz.name}, ${biz.address}`);
-  const card = el('div', 'nf-card gstroke nf-wide nf-map');
+  const card = el('div', 'nf-card nf-wide nf-map');
   const frame = el('div', 'nf-map-frame');
   const ifr = document.createElement('iframe');
   ifr.src = `https://maps.google.com/maps?q=${q}&z=16&output=embed&hl=${lang}`;
@@ -667,7 +668,7 @@ const euro = (n) => n.toLocaleString(lang === 'es' ? 'es-ES' : 'en-GB', { style:
 function orderCard() {
   const qty = {};
   const setters = {};
-  const card = el('div', 'nf-card gstroke nf-wide nf-order');
+  const card = el('div', 'nf-card nf-wide nf-order');
   card.append(el('div', 'nf-order-title', T().yourOrder), el('small', 'nf-order-min', T().minInfo(biz.minOrder)));
   const list = el('div', 'nf-order-list');
   let lastCat = '';
@@ -820,7 +821,7 @@ function lockInteractive() {
 function endDemo() {
   ended = true;
   form.parentElement.hidden = true;
-  const end = el('div', 'nf-card gstroke nf-end');
+  const end = el('div', 'nf-card nf-end');
   const a = el('a', 'btn btn-nav'); a.href = CALL_URL; a.target = '_blank'; a.rel = 'noopener';
   a.innerHTML = `<span class="btn__fill"></span><span class="btn__label roll"><span data-t="${T().bookCall}">${T().bookCall}</span></span>`;
   wireButton(a);
@@ -853,7 +854,7 @@ function renderReport() {
   b.appendChild(head);
 
   if (ended) {
-    const sum = el('div', 'nf-card gstroke nf-rp-card nf-rp-summary');
+    const sum = el('div', 'nf-card nf-rp-card nf-rp-summary');
     sum.append(el('b', null, T().handled(stats.resolved, questions)), el('p', null, T().summary(stats.requests, stats.escalated, stats.minutes)));
     const a = el('a', 'btn btn-nav'); a.href = CALL_URL; a.target = '_blank'; a.rel = 'noopener';
     a.innerHTML = `<span class="btn__fill"></span><span class="btn__label roll"><span data-t="${T().bookCall}">${T().bookCall}</span></span>`;
@@ -910,7 +911,7 @@ function renderReport() {
   });
 
   requests.slice(0, 3).forEach((rq) => {
-    const c = el('div', 'nf-card gstroke nf-rp-card');
+    const c = el('div', 'nf-card nf-rp-card');
     c.append(el('span', 'nf-booking-ok', rq.state === 'confirmed' ? T().confirmed : T().newReq(rq.at)), el('div', 'nf-booking-title', rq.title));
     c.appendChild(detailCells(rq.details));
     if (rq.total) c.appendChild(el('div', 'nf-booking-total', rq.total));
@@ -966,7 +967,7 @@ initGlass(root);
 const themeMeta = document.querySelector('meta[name="theme-color"]');
 function syncBars() {
   const chat = root.dataset.state === 'chat';
-  const top = chat ? '#ffffff' : '#96a1e4', bottom = chat ? '#ffffff' : '#3d4186';
+  const top = chat ? '#7b7cc0' : '#96a1e4', bottom = chat ? '#5d5ca8' : '#3d4186';
   document.documentElement.style.setProperty('--bar-top', top);
   document.documentElement.style.setProperty('--bar-bottom', bottom);
   if (themeMeta) themeMeta.content = top;

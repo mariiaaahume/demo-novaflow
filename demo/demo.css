@@ -38,7 +38,7 @@ html { background: var(--bar-top, #96a1e4); }
 body { background: transparent; color: var(--ink); font-family: var(--font); overflow: hidden; overflow: clip; -webkit-font-smoothing: antialiased; }
 button { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
-.nf { position: fixed; left: 0; right: 0; top: var(--app-top, 0px); height: 100vh; height: var(--app-h, 100dvh); min-height: 560px; overflow: hidden; overflow: clip; isolation: isolate; }
+.nf { position: fixed; left: 0; right: 0; top: var(--app-top, 0px); height: 100vh; height: var(--app-h, 100dvh); min-height: 0; overflow: hidden; overflow: clip; isolation: isolate; }
 
 /* 1px gradient stroke for rounded glass shapes */
 .gstroke { position: relative; }
@@ -208,7 +208,7 @@ button { font: inherit; color: inherit; }
   background: #fff; border-radius: calc(4 * var(--u)) calc(4 * var(--u)) calc(24 * var(--u)) calc(24 * var(--u)); }
 .nf-ov-floor { position: absolute; left: 0; right: 0; bottom: 0; height: calc(105 * var(--u)); z-index: 6;
   background: linear-gradient(0deg, rgb(63,68,137) 4.5%, rgba(62,68,138,0) 87.3%); }
-.nf-hint { position: absolute; z-index: 7; left: calc(12.5 * var(--u)); right: 0; bottom: calc(10 * var(--u)); margin: 0; text-align: center;
+.nf-hint { position: absolute; z-index: 7; left: 0; right: 0; bottom: calc(10 * var(--u)); margin: 0; text-align: center;
   font-size: calc(10 * var(--u)); font-weight: 500; line-height: 1.2; animation: nf-bob 2.2s ease-in-out infinite; }
 
 /* Coming soon: takes the question's place (GSAP slides it; it always lands centred) */
@@ -758,4 +758,43 @@ button { font: inherit; color: inherit; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+
+/* ───────── Only the calendar keeps a border; the rest are flat cards with the same fill as the suggestions ───────── */
+.nf-card:not(.nf-cal) { background: rgba(255,255,255,.2) !important; box-shadow: none !important; }
+.nf-card:not(.nf-cal)::after { display: none !important; }
+.nf-photo { background: rgba(255,255,255,.2); box-shadow: none !important; }
+.nf-photo::after { display: none !important; }
+.nf-build:not(.nf-cal) > .nf-draw { display: none; }
+.nf-photos { align-items: flex-start; }
+.nf-ch-scroll { overflow-x: hidden; overscroll-behavior: contain; }
+.nf-msgs { min-width: 0; }
+
+/* ───────── Desktop: lighter weights, one step smaller ───────── */
+@media (min-width: 1024px) {
+  .nf-msgs { font-size: calc(11.5 * var(--u)); }
+  .nf-msg.user { font-weight: 400; }
+  .nf-ch-name { font-weight: 500; }
+  .nf-booking-title, .nf-order-title, .nf-cal-title, .nf-rp-head h3 { font-weight: 400; }
+  .nf-photo figcaption, .nf-map-info b, .nf-inv-row.is-total, .nf-inv-row.is-total b, .nf-order-total b, .nf-change { font-weight: 400; }
+  .nf-hint { font-weight: 400; }
+}
+
+/* ───────── Phones: product cards aligned with the text, swipe only sideways ───────── */
+@media (max-width: 640px) {
+  .nf-photos { margin: 0 -18px; padding: 2px 18px; scroll-padding-inline: 18px; touch-action: pan-x pan-y; overscroll-behavior-x: contain; }
+  .nf-photo { flex: 0 0 148px; padding: 6px 6px 10px; border-radius: 18px; }
+  .nf-photo img { border-radius: 13px; }
+}
+
+/* ───────── Phones turned sideways (short screens) ───────── */
+@media (max-height: 520px) and (orientation: landscape) {
+  :root { --u: max(.62px, calc(100dvh / 700)); }
+  .nf-sub, .nf-hero::before { display: none; }
+  .nf-live, .nf[data-state="ready"] .nf-live.nf-in { top: calc(70 * var(--u)); }
+  .nf-hero h1, .nf[data-state="ready"] .nf-hero h1.nf-in { top: calc(98 * var(--u)); font-size: calc(30 * var(--u)); }
+  .nf-question { bottom: calc(240 * var(--u)); }
+  .nf-chatcol { padding-top: 64px; }
+  .nf-ch-scroll { margin-top: 6px; }
+  .nf-ch-foot { display: none; }
 }
