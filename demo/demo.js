@@ -5,6 +5,11 @@ import { ICONS, LOGO_NAV } from './icons.js';
 import { initGlass } from './glass.js';
 import { UI, WHEEL_ES, BIZ_ES, PHOTO_EN } from './i18n.js';
 import { track as metric } from './analytics.js';
+import { inject } from '../node_modules/@vercel/analytics/dist/index.mjs';
+
+// Initialize Vercel Web Analytics
+inject();
+
 metric('$pageview');
 
 /* ───────── Language (English / Spanish) ───────── */
