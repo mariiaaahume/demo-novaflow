@@ -447,16 +447,29 @@ $('[data-action="change"]').onclick = backToSelector;
 { const c = $('[data-action="change"]'); c.classList.add('btn', 'btn-glass'); c.insertAdjacentHTML('afterbegin', '<span class="btn__fill"></span>'); wireButton(c); }
 const isDesktop = () => matchMedia('(min-width: 1024px)').matches;
 // the app is exactly as tall as what you can see (keyboard open or not): no page jump on iOS
+let lastVV = '';
 function fitViewport() {
   const vv = window.visualViewport;
-  const h = vv ? vv.height : innerHeight;
-  document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
-  document.documentElement.style.setProperty('--app-top', `${Math.round(vv ? vv.offsetTop : 0)}px`);
+  const h = Math.round(vv ? vv.height : innerHeight), t = Math.round(vv ? Math.max(0, vv.offsetTop) : 0);
+  const key = h + '|' + t; if (key === lastVV) return; lastVV = key;
+  const de = document.documentElement.style;
+  de.setProperty('--app-h', `${h}px`); de.setProperty('--app-top', `${t}px`);
+  const kb = !isDesktop() && document.activeElement?.tagName === 'TEXTAREA' && (screen.height - h > 220 || innerHeight - h > 120);
+  if (kb !== root.classList.contains('kb-open')) {
+    root.classList.toggle('kb-open', kb);
+    if (kb) requestAnimationFrame(() => { scroller.scrollTop = scroller.scrollHeight; });
+  }
+}
+let kbRaf = 0;
+function trackViewport(ms = 1400) {
+  cancelAnimationFrame(kbRaf); const end = performance.now() + ms;
+  const step = () => { fitViewport(); if (performance.now() < end) kbRaf = requestAnimationFrame(step); };
+  step();
 }
 (window.visualViewport || window).addEventListener('resize', fitViewport);
 window.visualViewport?.addEventListener('scroll', fitViewport);
-addEventListener('focusin', () => { setTimeout(fitViewport, 60); setTimeout(fitViewport, 350); });
-addEventListener('focusout', () => { setTimeout(fitViewport, 60); setTimeout(() => { window.scrollTo(0, 0); fitViewport(); }, 350); });
+addEventListener('focusin', () => { lastVV = ''; trackViewport(); });
+addEventListener('focusout', () => { setTimeout(() => { window.scrollTo(0, 0); lastVV = ''; trackViewport(800); }, 60); });
 fitViewport();
 const rpToggle = $('[data-action="toggle-report"]');
 $('.nf-brand').addEventListener('click', (e) => { e.preventDefault(); if (root.dataset.state === 'chat') backToSelector(); });
@@ -625,7 +638,7 @@ function detailCells(details = []) {
     const label = i > 0 && i < 24 ? d.slice(0, i).trim() : '';
     const value = label ? d.slice(i + 1).trim() : String(d);
     if (label) cell.appendChild(el('small', null, label));
-    const parts = value.split(/,\s+(?=\d+\s*[×x]\s)/);
+    const parts = splitProducts(value);
     if (parts.length > 1 || value.length > 34) {
       cell.classList.add('is-full');
       const list = el('b', 'nf-bk-list');
@@ -636,13 +649,41 @@ function detailCells(details = []) {
   });
   return grid;
 }
+const PROD_RE = /(?<![\d,.])\s*[,;·\n]?\s*(?=\d+\s*[×x]\s)/;
+function splitProducts(value) { return String(value).split(PROD_RE).map((p) => p.replace(/^[,;·\s]+|[,;·\s]+$/g, '')).filter(Boolean); }
+function parseItem(txt) {
+  const m = txt.match(/^(\d+)\s*[×x]\s*(.+?)\s*(?:\(\s*([^)]*\d[^)]*)\)|[–—:-]\s*(\d[\d.,]*\s*€))?\s*$/);
+  return m ? { q: m[1], n: m[2], p: (m[3] || m[4] || '').trim() } : { q: '', n: txt, p: '' };
+}
 function bookingCard(booking) {
   const card = el('div', 'nf-card nf-wide nf-bk');
-  card.append(el('span', 'nf-booking-ok', T().requestSent), el('div', 'nf-booking-title', booking.title || T().request));
-  if (booking.items?.length) card.appendChild(invoice(booking.items, booking.total));
-  card.appendChild(detailCells(booking.details));
-  if (booking.total && !booking.items?.length) { const t = el('div', 'nf-booking-total'); t.append(el('span', null, T().total), el('b', null, booking.total)); card.appendChild(t); }
-  card.appendChild(el('small', null, biz.real ? T().pendingReal : T().pending));
+  const seed = [...String((booking.title || '') + (booking.total || '') + (booking.details || []).join())].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9000, 7);
+  const top = el('div', 'nf-bk-top');
+  top.append(el('span', 'nf-booking-ok', T().requestSent), el('span', 'nf-bk-ref', `#NF-${1000 + seed}`));
+  card.append(top, el('div', 'nf-booking-title', booking.title || T().request));
+  // products → invoice lines
+  let items = (booking.items || []).map((it) => ({ q: String(it.n), n: it.name, p: euro(it.n * it.price) }));
+  const meta = [];
+  (booking.details || []).forEach((d) => {
+    const str = String(d); const i = str.indexOf(':');
+    const label = i > 0 && i < 24 ? str.slice(0, i).trim() : '';
+    const value = label ? str.slice(i + 1).trim() : str;
+    const parts = splitProducts(value);
+    if (/\d+\s*[×x]\s/.test(value) && (parts.length > 1 || /^\d+\s*[×x]/.test(value))) items = items.concat(parts.map(parseItem));
+    else meta.push([label, value]);
+  });
+  if (items.length) {
+    const box = el('div', 'nf-bk-items');
+    items.forEach((it) => { const r = el('div', 'nf-bk-item'); r.append(el('span', 'q', it.q ? `${it.q}×` : ''), el('span', 'n', it.n), el('b', 'p', it.p)); box.appendChild(r); });
+    card.appendChild(box);
+  }
+  if (meta.length) {
+    const box = el('div', 'nf-bk-meta');
+    meta.forEach(([l, v]) => { const r = el('div', 'nf-bk-row'); if (l) r.appendChild(el('span', null, l)); r.appendChild(el('b', null, v)); box.appendChild(r); });
+    card.appendChild(box);
+  }
+  if (booking.total) { const t = el('div', 'nf-bk-sum'); t.append(el('span', null, T().total), el('b', null, booking.total)); card.appendChild(t); }
+  card.appendChild(el('small', 'nf-bk-note', biz.real ? T().pendingReal : T().pending));
   return card;
 }
 

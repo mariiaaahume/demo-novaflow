@@ -798,3 +798,70 @@ button { font: inherit; color: inherit; }
   .nf-ch-scroll { margin-top: 6px; }
   .nf-ch-foot { display: none; }
 }
+
+/* page behind the app is never white (iOS shows it around the keyboard) */
+html, body { background: #5b5ca6; }
+/* keyboard up on a phone: only the conversation and the bar */
+.nf.kb-open .nf-chips, .nf.kb-open .nf-ch-foot, .nf.kb-open .nf-foot { display: none !important; }
+
+/* ───────── Request card as a receipt ───────── */
+.nf-card.nf-wide.nf-bk { padding: calc(18 * var(--cu)) calc(18 * var(--cu)) calc(14 * var(--cu)); width: min(100%, calc(330 * var(--cu))); }
+.nf-bk-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.nf-bk-ref { font-size: calc(9.5 * var(--cu)); letter-spacing: .06em; opacity: .6; font-variant-numeric: tabular-nums; }
+.nf-bk .nf-booking-title { margin: calc(6 * var(--cu)) 0 calc(12 * var(--cu)); }
+.nf-bk-items { border-top: 1px solid rgba(255,255,255,.25); padding: calc(6 * var(--cu)) 0; }
+.nf-bk-item { display: grid; grid-template-columns: calc(24 * var(--cu)) 1fr auto; gap: calc(8 * var(--cu)); align-items: baseline; padding: calc(5 * var(--cu)) 0; font-size: calc(12 * var(--cu)); line-height: 1.3; }
+.nf-bk-item .q { opacity: .65; font-weight: 300; font-variant-numeric: tabular-nums; }
+.nf-bk-item .p { font-weight: 400; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.nf-bk-meta { border-top: 1px dashed rgba(255,255,255,.3); padding: calc(7 * var(--cu)) 0 calc(2 * var(--cu)); }
+.nf-bk-items + .nf-bk-meta { margin-top: calc(2 * var(--cu)); }
+.nf-bk-row { display: flex; justify-content: space-between; align-items: baseline; gap: calc(16 * var(--cu)); padding: calc(4 * var(--cu)) 0; font-size: calc(11.5 * var(--cu)); line-height: 1.3; }
+.nf-bk-row span { flex: none; opacity: .7; font-weight: 300; }
+.nf-bk-row b { font-weight: 400; text-align: right; overflow-wrap: anywhere; }
+.nf-bk-row b:only-child { text-align: left; }
+.nf-bk-sum { display: flex; justify-content: space-between; align-items: baseline; margin-top: calc(8 * var(--cu)); padding-top: calc(10 * var(--cu)); border-top: 1px solid rgba(255,255,255,.32); }
+.nf-bk-sum span { font-size: calc(11 * var(--cu)); font-weight: 300; opacity: .8; }
+.nf-bk-sum b { font-size: calc(20 * var(--cu)); font-weight: 500; font-variant-numeric: tabular-nums; }
+.nf-bk .nf-bk-note { display: block; margin-top: calc(10 * var(--cu)); font-size: calc(9.5 * var(--cu)); font-weight: 300; opacity: .7; }
+@media (max-width: 640px) {
+  .nf-card.nf-wide.nf-bk { width: 100%; padding: 16px 16px 12px; border-radius: 22px; }
+  .nf-bk-ref { font-size: 10px; }
+  .nf-bk-item { grid-template-columns: 24px 1fr auto; gap: 8px; font-size: 13px; padding: 5px 0; }
+  .nf-bk-row { font-size: 12.5px; gap: 14px; }
+  .nf-bk-sum span { font-size: 12px; }
+  .nf-bk-sum b { font-size: 19px; }
+  .nf-bk .nf-bk-note { font-size: 10.5px; }
+}
+@media (min-width: 1024px) { .nf-bk-sum b { font-weight: 400; } }
+
+/* ───────── Phone sideways: ChatGPT-like margins, clear of the Dynamic Island ───────── */
+@media (max-height: 520px) and (orientation: landscape) and (max-width: 1023px) {
+  .nf { --sl: max(20px, env(safe-area-inset-left)); --sr: max(20px, env(safe-area-inset-right)); }
+  .nf-app { --cu: 1px; }
+  .nf-brand { left: var(--sl); top: 14px; gap: 9px; font-size: 17px; }
+  .nf-logo { width: 26px; height: 25px; }
+  .nf-header .btn-nav { right: var(--sr); top: 10px; height: 36px; min-width: 96px; padding: 0 18px; font-size: 13px; }
+  .nf-lang { right: calc(var(--sr) + 106px); top: 10px; height: 36px; padding: 3px; gap: 2px; }
+  .nf-lang button { width: 34px; font-size: 12px; }
+  .nf-chatcol { padding: 54px var(--sr) 6px var(--sl); }
+  .nf-ch-head { gap: 10px; padding: 0; min-height: 0; }
+  .nf-ch-avatar { width: 24px; height: 24px; }
+  .nf-ch-id { gap: 8px; }
+  .nf-ch-name { font-size: 12.5px; }
+  .nf-ch-sub { font-size: 10.5px; }
+  .nf-ch-head .nf-iconbtn { width: 28px; height: 28px; }
+  .nf-ch-head .nf-iconbtn svg { width: 13px; height: 13px; }
+  .nf-ch-head .nf-iconbtn[data-action="report"] svg { width: 16px; height: 16px; }
+  .nf-ch-live { left: 14px; bottom: -2px; width: 7px; height: 7px; }
+  .nf-ch-scroll, .nf-chips, .nf-ch-dock, .nf-ch-foot { width: min(100%, 720px); align-self: center; }
+  .nf-ch-scroll { margin-top: 4px; padding: 12px 4px 10px; }
+  .nf-msgs { font-size: 14px; gap: 10px; }
+  .nf-msg { max-width: 100%; }
+  .nf-msg.user { max-width: 70%; margin: 8px 0; }
+  .nf-chips { padding-bottom: 8px; }
+  .nf-ch-input { min-height: 42px; padding: 5px 5px 5px 14px; gap: 8px; border-radius: 24px; align-items: center; }
+  .nf-ch-input textarea { font-size: 16px; line-height: 1.3; padding: 0; }
+  .nf-ch-logo { width: 20px; height: 19px; margin: 0; }
+  .nf-ch-input button[type="submit"] { width: 32px; height: 32px; }
+  .nf-ch-input button[type="submit"] svg { width: 14px; height: 14px; }
+}
