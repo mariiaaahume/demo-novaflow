@@ -4,6 +4,8 @@ import { BUSINESSES, WHEEL, CALL_URL, MAX_USER_MESSAGES, SPECIAL_DAYS } from './
 import { ICONS, LOGO_NAV } from './icons.js';
 import { initGlass } from './glass.js';
 import { UI, WHEEL_ES, BIZ_ES, PHOTO_EN } from './i18n.js';
+import { track as metric } from './analytics.js';
+metric('$pageview');
 
 /* ───────── Language (English / Spanish) ───────── */
 let lang = (() => {
@@ -78,7 +80,7 @@ function pillBtn(text, extra = '') {
 function setBtnText(b, text) {
   b.innerHTML = `<span class="btn__fill"></span><span class="btn__label roll"><span data-t="${text}">${text}</span></span>`;
 }
-root.querySelectorAll('[data-action="book"]').forEach((a) => { a.href = CALL_URL; a.target = '_blank'; a.rel = 'noopener'; });
+root.querySelectorAll('[data-action="book"]').forEach((a) => { a.href = CALL_URL; a.target = '_blank'; a.rel = 'noopener'; a.addEventListener('click', () => metric('cta_clicked', { business: biz?.id || 'none', where: a.closest('.nf-soon') ? 'coming_soon' : 'header' })); });
 
 /* ───────── Preloader: real progress (fonts + background), at least 1.4 s ───────── */
 (function preload() {
@@ -412,6 +414,7 @@ function start(wheelIndex) {
   const w = WHEEL[wheelIndex];
   biz = BUSINESSES[w.business];
   bizIndex = wheelIndex;
+  metric('business_selected', { business: biz.id });
   session++;
   history = []; userCount = 0; busy = false; ended = false; questions = 0; mockStep = ''; mockPeople = ''; mockSaid = null; mockRoom = ''; lastPicked = null; lastOrder = null;
   stats = { resolved: 0, escalated: 0, requests: 0, minutes: 0 };
@@ -473,7 +476,7 @@ addEventListener('focusout', () => { setTimeout(() => { window.scrollTo(0, 0); l
 fitViewport();
 const rpToggle = $('[data-action="toggle-report"]');
 $('.nf-brand').addEventListener('click', (e) => { e.preventDefault(); if (root.dataset.state === 'chat') backToSelector(); });
-function setReportShown(on) { app.classList.toggle('rp-show', on); rpToggle.classList.toggle('is-on', on); rpToggle.setAttribute('aria-pressed', on); }
+function setReportShown(on) { if (on) metric('report_opened', { business: biz?.id }); app.classList.toggle('rp-show', on); rpToggle.classList.toggle('is-on', on); rpToggle.setAttribute('aria-pressed', on); }
 rpToggle.onclick = () => { setReportShown(!app.classList.contains('rp-show')); followHead(); };
 
 // desktop title bar sits exactly over the chat column (and always ends before the report button)
@@ -530,6 +533,7 @@ async function send(text) {
   showChips([]); lockInteractive();
   input.value = ''; autosize();
   addMsg('user', text);
+  metric('message_sent', { business: biz.id, n: userCount });
   history.push({ role: 'user', content: text });
   sendBtn.disabled = true;
   let thinking = addThinking();
@@ -577,6 +581,8 @@ async function callApi() {
 }
 
 function renderTools({ photos = [], slots = [], booking, calendar, map, order }) {
+  [['photos', photos.length], ['calendar', calendar], ['map', map], ['order', order]].forEach(([k, v]) => { if (v) metric('tool_shown', { business: biz.id, tool: k }); });
+  if (booking) metric('request_completed', { business: biz.id, type: biz.id === 'pizzeria' && booking.items?.length ? 'order' : 'request', messages: userCount });
   if (photos.length) {
     const row = el('div', 'nf-photos');
     photos.forEach((id) => {
@@ -860,6 +866,7 @@ function lockInteractive() {
 }
 
 function endDemo() {
+  metric('demo_limit_reached', { business: biz?.id });
   ended = true;
   form.parentElement.hidden = true;
   const end = el('div', 'nf-card nf-end');
@@ -997,7 +1004,7 @@ function placeClose() {
   closeBtn.style.width = `${r.width}px`; closeBtn.style.height = `${r.height}px`;
 }
 addEventListener('resize', placeClose);
-function openReport() { placeClose(); report.classList.add('is-open'); app.classList.add('rp-open'); }
+function openReport() { metric('report_opened', { business: biz?.id });  placeClose(); report.classList.add('is-open'); app.classList.add('rp-open'); }
 function closeReport() { report.classList.remove('is-open'); app.classList.remove('rp-open'); }
 $('[data-action="report"]').onclick = openReport;
 $('[data-action="close-report"]').onclick = closeReport;
@@ -1213,6 +1220,7 @@ async function translateConversation() {
 function setLang(l) {
   if (l === lang) return;
   lang = l;
+  metric('language_switched', { to: l, in_chat: root.dataset.state === 'chat' });
   try { localStorage.setItem('nf-lang', l); } catch { /* storage blocked */ }
   applyLang();
   if (biz) {
