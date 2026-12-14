@@ -24,6 +24,8 @@ const $ = (s) => root.querySelector(s);
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const gsap = window.gsap; // loaded from cdnjs (same version as the landing)
 const svg = (name) => ICONS[name] || ICONS.lock;
+// PostHog (anonymous visitors: posthog-js keeps the generated id). Safe if the snippet is blocked.
+const cap = (event, props) => { try { window.posthog?.capture(event, props); } catch { /* analytics must never break the demo */ } };
 
 /* ───────── Logos: Maria's dot pattern ───────── */
 function paintDots(el, dots, stroke) {
@@ -79,6 +81,12 @@ function setBtnText(b, text) {
   b.innerHTML = `<span class="btn__fill"></span><span class="btn__label roll"><span data-t="${text}">${text}</span></span>`;
 }
 root.querySelectorAll('[data-action="book"]').forEach((a) => { a.href = CALL_URL; a.target = '_blank'; a.rel = 'noopener'; });
+root.addEventListener('click', (e) => {
+  const a = e.target.closest('a');
+  if (!a || a.getAttribute('href') !== CALL_URL) return;
+  const where = a.closest('.nf-header') ? 'header' : a.closest('.nf-end') ? 'demo_end' : a.closest('.nf-rp-summary') ? 'report_summary' : a.closest('.nf-soon') ? 'coming_soon' : 'other';
+  cap('book_call_clicked', { location: where, business_id: biz?.id ?? null });
+});
 
 /* ───────── Preloader: real progress (fonts + background), at least 1.4 s ───────── */
 (function preload() {
@@ -350,6 +358,7 @@ function choose() {
   const w = WHEEL[current];
   if (!w || w.locked || !w.business) return;
   target = pos = current;
+  cap('business_selected', { business_id: w.business, language: lang, mock_mode: MOCK });
   root.dataset.state = 'chat';
   app.hidden = false;
   if (!reduceMotion) { chatVid.play().catch(() => {}); homeVid.pause(); }
@@ -402,6 +411,14 @@ paintDots($('.nf-ch-logo'), LOGO_NAV, 1).classList.add('nf-logo-spin');
 
 let lastPicked = null, lastOrder = null;
 let biz = null, bizIndex = -1, history = [], userCount = 0, busy = false, session = 0, ended = false;
+// One id per chat conversation (groups its turns into one PostHog AI session); the PostHog distinct id lets the server tie its LLM events to this visitor
+let conversationId = '';
+const newConversationId = () => (crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`);
+const apiHeaders = () => {
+  const h = { 'content-type': 'application/json' };
+  try { const id = window.posthog?.get_distinct_id?.(); if (id) h['x-posthog-distinct-id'] = id; } catch { /* analytics must never break the demo */ }
+  return h;
+};
 let stats, lastTicket, requests, alerts, activity, questions;
 
 const WAIT = (ms) => new Promise((r) => setTimeout(r, reduceMotion ? 0 : ms));
@@ -413,6 +430,7 @@ function start(wheelIndex) {
   biz = BUSINESSES[w.business];
   bizIndex = wheelIndex;
   session++;
+  conversationId = newConversationId();
   history = []; userCount = 0; busy = false; ended = false; questions = 0; mockStep = ''; mockPeople = ''; mockSaid = null; mockRoom = ''; lastPicked = null; lastOrder = null;
   stats = { resolved: 0, escalated: 0, requests: 0, minutes: 0 };
   lastTicket = null; requests = []; alerts = []; activity = [];
@@ -474,7 +492,7 @@ fitViewport();
 const rpToggle = $('[data-action="toggle-report"]');
 $('.nf-brand').addEventListener('click', (e) => { e.preventDefault(); if (root.dataset.state === 'chat') backToSelector(); });
 function setReportShown(on) { app.classList.toggle('rp-show', on); rpToggle.classList.toggle('is-on', on); rpToggle.setAttribute('aria-pressed', on); }
-rpToggle.onclick = () => { setReportShown(!app.classList.contains('rp-show')); followHead(); };
+rpToggle.onclick = () => { const on = !app.classList.contains('rp-show'); setReportShown(on); if (on) cap('report_opened', { business_id: biz?.id ?? null, surface: 'desktop_panel' }); followHead(); };
 
 // desktop title bar sits exactly over the chat column (and always ends before the report button)
 const headEl = $('.nf-ch-head');
@@ -531,6 +549,7 @@ async function send(text) {
   input.value = ''; autosize();
   addMsg('user', text);
   history.push({ role: 'user', content: text });
+  cap('chat_message_sent', { business_id: biz.id, message_number: userCount, message_length: text.length, language: lang, mock_mode: MOCK });
   sendBtn.disabled = true;
   let thinking = addThinking();
   try {
@@ -548,9 +567,16 @@ async function send(text) {
     }
     renderTools(productsFirst ? { ...data, photos: [] } : data);
     history.push({ role: 'assistant', content: data.memory || data.reply });
+    cap('assistant_reply_received', {
+      business_id: biz.id, message_number: userCount, mock_mode: MOCK,
+      ticket_status: data.ticket?.status ?? null, ticket_sentiment: data.ticket?.sentiment ?? null, ticket_topic: data.ticket?.topic ?? null,
+      shown_photos: (data.photos || []).length, shown_calendar: !!data.calendar, shown_map: !!data.map, shown_order_builder: !!data.order,
+    });
+    if (data.booking) cap('booking_request_created', { business_id: biz.id, booking_title: data.booking.title ?? null, item_count: (data.booking.items || []).length, detail_count: (data.booking.details || []).length, has_total: !!data.booking.total, ticket_status: data.ticket?.status ?? null, mock_mode: MOCK });
     if (data.ticket) track(data.ticket, data.booking);
   } catch (err) {
     if (mine !== session) return;
+    cap('chat_reply_failed', { business_id: biz.id, reason: String(err?.reason || err?.message || 'unknown').slice(0, 120), mock_mode: MOCK });
     thinking.remove(); history.pop(); userCount--; questions--;
     const b = addMsg('bot error', T().sorry);
     if (err?.reason) b.appendChild(el('small', 'nf-err-reason', err.reason));
@@ -568,8 +594,8 @@ async function send(text) {
 
 async function callApi() {
   const r = await fetch('/api/chat', {
-    method: 'POST', headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ business: biz.id, messages: history, lang }),
+    method: 'POST', headers: apiHeaders(),
+    body: JSON.stringify({ business: biz.id, messages: history, lang, conversationId }),
   });
   const data = await r.json().catch(() => ({ reason: `HTTP ${r.status}` }));
   if (!r.ok) { const e = new Error(data.error || 'Error'); e.reason = data.reason || `HTTP ${r.status}`; throw e; }
@@ -751,6 +777,7 @@ function orderCard() {
     const items = biz.menu.filter((it) => qty[it.id]).map((it) => `${qty[it.id]} × ${it.name}`).join(', ');
     lastOrder = biz.menu.filter((it) => qty[it.id]).map((it) => ({ name: it.name, n: qty[it.id], price: it.price }));
     card.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    cap('order_submitted', { business_id: biz.id, item_count: lastOrder.reduce((a, o) => a + o.n, 0), distinct_items: lastOrder.length, order_total_eur: totalOf() });
     send(T().orderText(items, euro(totalOf())));
   };
   return card;
@@ -848,7 +875,7 @@ function calendarCard() {
     view = new Date(anchor.getFullYear(), anchor.getMonth(), 1);
     draw();
   };
-  go.onclick = () => { if (picked) { if (card.closest('.nf-side')) closeSide(); lastPicked = picked; send(T().dateText(picked.getDate(), T().months[picked.getMonth()], T().days[picked.getDay()])); } };
+  go.onclick = () => { if (picked) { if (card.closest('.nf-side')) closeSide(); lastPicked = picked; cap('calendar_date_selected', { business_id: biz.id, calendar_mode: mode, days_ahead: Math.round((picked - today) / 864e5), is_special_day: !!specialOf(picked) }); send(T().dateText(picked.getDate(), T().months[picked.getMonth()], T().days[picked.getDay()])); } };
   draw();
   return card;
 }
@@ -861,6 +888,7 @@ function lockInteractive() {
 
 function endDemo() {
   ended = true;
+  cap('demo_limit_reached', { business_id: biz.id, message_count: userCount, resolved_count: stats.resolved, escalated_count: stats.escalated, request_count: stats.requests });
   form.parentElement.hidden = true;
   const end = el('div', 'nf-card nf-end');
   const a = el('a', 'btn btn-nav'); a.href = CALL_URL; a.target = '_blank'; a.rel = 'noopener';
@@ -946,7 +974,7 @@ function renderReport() {
     c.append(el('span', 'nf-booking-ok', T().needsPerson(al.at)), el('div', 'nf-booking-title', al.topic));
     const acts = el('div', 'nf-rp-actions'); const cb = whiteBtn(al.done ? T().markedCall : T().callBack);
     cb.disabled = !!al.done;
-    cb.onclick = () => { al.done = true; renderReport(); };
+    cb.onclick = () => { al.done = true; cap('report_call_back_requested', { business_id: biz.id, source: 'alert' }); renderReport(); };
     acts.appendChild(cb); c.appendChild(acts);
     b.appendChild(c);
   });
@@ -960,8 +988,8 @@ function renderReport() {
       const acts = el('div', 'nf-rp-actions');
       const ok = whiteBtn(T().confirm); const call = pillBtn(rq.called ? T().callScheduled : T().callBack, 'nf-glassbtn');
       call.disabled = !!rq.called;
-      ok.onclick = () => { rq.state = 'confirmed'; renderReport(); };
-      call.onclick = () => { rq.called = true; renderReport(); };
+      ok.onclick = () => { rq.state = 'confirmed'; cap('report_request_confirmed', { business_id: biz.id }); renderReport(); };
+      call.onclick = () => { rq.called = true; cap('report_call_back_requested', { business_id: biz.id, source: 'request' }); renderReport(); };
       acts.append(ok, call); c.appendChild(acts);
     }
     b.appendChild(c);
@@ -997,7 +1025,7 @@ function placeClose() {
   closeBtn.style.width = `${r.width}px`; closeBtn.style.height = `${r.height}px`;
 }
 addEventListener('resize', placeClose);
-function openReport() { placeClose(); report.classList.add('is-open'); app.classList.add('rp-open'); }
+function openReport() { placeClose(); report.classList.add('is-open'); app.classList.add('rp-open'); cap('report_opened', { business_id: biz?.id ?? null, surface: 'mobile_sheet' }); }
 function closeReport() { report.classList.remove('is-open'); app.classList.remove('rp-open'); }
 $('[data-action="report"]').onclick = openReport;
 $('[data-action="close-report"]').onclick = closeReport;
@@ -1202,8 +1230,8 @@ async function translateConversation() {
   const mine = session;
   msgs.classList.add('is-translating');
   try {
-    const r = await fetch('/api/chat', { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ mode: 'translate', lang, texts: items.map((m) => m.textContent) }) });
+    const r = await fetch('/api/chat', { method: 'POST', headers: apiHeaders(),
+      body: JSON.stringify({ mode: 'translate', lang, conversationId, texts: items.map((m) => m.textContent) }) });
     const data = await r.json();
     if (mine !== session || !r.ok || !Array.isArray(data.texts)) return;
     items.forEach((m, i) => { m.textContent = data.texts[i]; });
@@ -1212,6 +1240,7 @@ async function translateConversation() {
 }
 function setLang(l) {
   if (l === lang) return;
+  cap('language_changed', { from_language: lang, to_language: l, in_chat: !!biz });
   lang = l;
   try { localStorage.setItem('nf-lang', l); } catch { /* storage blocked */ }
   applyLang();
