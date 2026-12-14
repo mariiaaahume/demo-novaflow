@@ -16,7 +16,8 @@ const id = (() => {
 })();
 
 // Never count my own tests: local server, the mock mode, or ?notrack in the URL.
-const OFF = !POSTHOG_KEY || window.NF_MOCK || /[?&](mock|notrack)/.test(location.search) || /^(localhost|127\.|192\.168\.)/.test(location.hostname);
+// Visiting once with ?notrack excludes this browser for good (?track undoes it).
+const OFF = !POSTHOG_KEY || window.NF_MOCK || window.NF_NOTRACK || /[?&]mock/.test(location.search) || /^(localhost|127\.|192\.168\.)/.test(location.hostname);
 
 export function track(event, props = {}) {
   if (OFF) return;
