@@ -164,9 +164,9 @@ function introSequence() {
   tl.to('.nf-loader-count, .nf-loader-cross', { opacity: 0, duration: 0.3, ease: 'power1.out' }, 0)
     .to(word, { x: dx, y: dy, scale: sc, duration: 1.2, ease: 'expo.inOut' }, 0.05)
     .to('.nf-loader-bg', { opacity: 0, duration: 1.1, ease: 'power2.inOut' }, 0.3)
-    .to(word, { opacity: 0, duration: 0.25, ease: 'none' }, 1.15)
-    .to(brandText, { opacity: 1, duration: 0.25, ease: 'none' }, 1.15)
-    .from(logo, { opacity: 0, scale: 0.2, rotation: -140, duration: 1 }, 1.0)
+    .to(word, { opacity: 0, duration: 0.4, ease: 'power1.inOut' }, 1.0)
+    .to(brandText, { opacity: 1, duration: 0.4, ease: 'power1.inOut' }, 1.0)
+    .from(logo, { opacity: 0, filter: 'blur(6px)', duration: 0.8, ease: 'power2.out' }, 0.95)
     .from(live, { opacity: 0, filter: 'blur(8px)', duration: 0.9 }, 0.75)
     .from(h1Chars, { opacity: 0, filter: 'blur(12px)', y: 16, duration: 1, stagger: 0.018, ease: 'power3.out' }, 0.85)
     .from(subChars, { opacity: 0, filter: 'blur(8px)', duration: 0.8, stagger: 0.005, ease: 'power2.out' }, 1.2)
@@ -444,16 +444,19 @@ function start(wheelIndex) {
 
 $('[data-action="back"]').onclick = backToSelector;
 $('[data-action="change"]').onclick = backToSelector;
+{ const c = $('[data-action="change"]'); c.classList.add('btn', 'btn-glass'); c.insertAdjacentHTML('afterbegin', '<span class="btn__fill"></span>'); wireButton(c); }
 const isDesktop = () => matchMedia('(min-width: 1024px)').matches;
 // the app is exactly as tall as what you can see (keyboard open or not): no page jump on iOS
 function fitViewport() {
-  const h = window.visualViewport ? visualViewport.height : innerHeight;
+  const vv = window.visualViewport;
+  const h = vv ? vv.height : innerHeight;
   document.documentElement.style.setProperty('--app-h', `${Math.round(h)}px`);
-  if (window.scrollY) window.scrollTo(0, 0);
+  document.documentElement.style.setProperty('--app-top', `${Math.round(vv ? vv.offsetTop : 0)}px`);
 }
 (window.visualViewport || window).addEventListener('resize', fitViewport);
-window.visualViewport?.addEventListener('scroll', () => { if (window.scrollY) window.scrollTo(0, 0); });
-addEventListener('focusout', () => setTimeout(fitViewport, 50));
+window.visualViewport?.addEventListener('scroll', fitViewport);
+addEventListener('focusin', () => { setTimeout(fitViewport, 60); setTimeout(fitViewport, 350); });
+addEventListener('focusout', () => { setTimeout(fitViewport, 60); setTimeout(() => { window.scrollTo(0, 0); fitViewport(); }, 350); });
 fitViewport();
 const rpToggle = $('[data-action="toggle-report"]');
 $('.nf-brand').addEventListener('click', (e) => { e.preventDefault(); if (root.dataset.state === 'chat') backToSelector(); });
@@ -472,6 +475,11 @@ function placeHead() {
 }
 function followHead() { const end = performance.now() + 900; const step = () => { placeHead(); if (performance.now() < end) requestAnimationFrame(step); }; requestAnimationFrame(step); }
 addEventListener('resize', placeHead);
+app.addEventListener('wheel', (e) => {
+  if (root.dataset.state !== 'chat' || !isDesktop()) return;
+  if (e.target.closest('.nf-ch-scroll, .nf-report, .nf-side, .nf-order-list, textarea')) return;
+  scroller.scrollBy({ top: e.deltaY, behavior: 'auto' });
+}, { passive: true });
 
 // desktop: the calendar opens as a panel on the left, under the logo, and closes once a day is chosen
 const side = $('.nf-side');
@@ -613,8 +621,16 @@ function detailCells(details = []) {
   details.forEach((d) => {
     const i = String(d).indexOf(':');
     const cell = el('div', 'nf-bk-cell');
-    if (i > 0 && i < 24) cell.append(el('small', null, d.slice(0, i).trim()), el('b', null, d.slice(i + 1).trim()));
-    else cell.append(el('b', null, d));
+    const label = i > 0 && i < 24 ? d.slice(0, i).trim() : '';
+    const value = label ? d.slice(i + 1).trim() : String(d);
+    if (label) cell.appendChild(el('small', null, label));
+    const parts = value.split(/,\s+(?=\d+\s*[×x]\s)/);
+    if (parts.length > 1 || value.length > 34) {
+      cell.classList.add('is-full');
+      const list = el('b', 'nf-bk-list');
+      parts.forEach((p) => list.appendChild(el('span', null, p)));
+      cell.appendChild(list);
+    } else cell.appendChild(el('b', null, value));
     grid.appendChild(cell);
   });
   return grid;
@@ -624,7 +640,7 @@ function bookingCard(booking) {
   card.append(el('span', 'nf-booking-ok', T().requestSent), el('div', 'nf-booking-title', booking.title || T().request));
   if (booking.items?.length) card.appendChild(invoice(booking.items, booking.total));
   card.appendChild(detailCells(booking.details));
-  if (booking.total && !booking.items?.length) card.appendChild(el('div', 'nf-booking-total', booking.total));
+  if (booking.total && !booking.items?.length) { const t = el('div', 'nf-booking-total'); t.append(el('span', null, T().total), el('b', null, booking.total)); card.appendChild(t); }
   card.appendChild(el('small', null, biz.real ? T().pendingReal : T().pending));
   return card;
 }
