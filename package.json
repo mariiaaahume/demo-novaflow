@@ -1,5 +1,8 @@
 {
   "name": "novaflow-demo",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "dependencies": {
+    "@vercel/analytics": "^1.4.1"
+  }
 }
