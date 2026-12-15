@@ -5,6 +5,7 @@ import { ICONS, LOGO_NAV } from './icons.js';
 import { initGlass } from './glass.js';
 import { UI, WHEEL_ES, BIZ_ES, PHOTO_EN } from './i18n.js';
 import { track as metric } from './analytics.js';
+window.NF_BOOTED = true;
 metric('$pageview');
 
 /* ───────── Language (English / Spanish) ───────── */
@@ -655,8 +656,18 @@ function detailCells(details = []) {
   });
   return grid;
 }
-const PROD_RE = /(?<![\d,.])\s*[,;·\n]?\s*(?=\d+\s*[×x]\s)/;
-function splitProducts(value) { return String(value).split(PROD_RE).map((p) => p.replace(/^[,;·\s]+|[,;·\s]+$/g, '')).filter(Boolean); }
+// No regex lookbehind here: Safari before iOS 16.4 can't parse it and the whole app would stop at 0%.
+function splitProducts(value) {
+  const str = String(value), out = [], re = /\d+\s*[×x]\s/g;
+  let start = 0, m;
+  while ((m = re.exec(str))) {
+    if (m.index > 0 && /[\d,.]/.test(str[m.index - 1])) continue;
+    if (m.index > start) out.push(str.slice(start, m.index));
+    start = m.index;
+  }
+  out.push(str.slice(start));
+  return out.map((p) => p.replace(/^[,;·\s]+|[,;·\s]+$/g, '')).filter(Boolean);
+}
 function parseItem(txt) {
   const m = txt.match(/^(\d+)\s*[×x]\s*(.+?)\s*(?:\(\s*([^)]*\d[^)]*)\)|[–—:-]\s*(\d[\d.,]*\s*€))?\s*$/);
   return m ? { q: m[1], n: m[2], p: (m[3] || m[4] || '').trim() } : { q: '', n: txt, p: '' };

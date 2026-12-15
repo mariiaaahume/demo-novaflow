@@ -140,6 +140,17 @@
       var s = document.createElement('script'); s.defer = true; s.src = '/_vercel/insights/script.js'; document.head.appendChild(s);
     })();
   </script>
+  <script>
+    // Safety net: if the app can't start on an old browser, say so instead of freezing at 0%.
+    setTimeout(function () {
+      if (window.NF_BOOTED) return;
+      var w = document.querySelector('.nf-loader-word') || document.body;
+      var es = (navigator.language || '').slice(0, 2) === 'es';
+      w.innerHTML = '<div style="font:400 15px/1.5 Poppins,system-ui,sans-serif;color:#fff;text-align:center;max-width:300px;margin:0 auto">' +
+        (es ? 'Tu navegador no ha podido abrir la demo. Actualiza el sistema o prueba en otro navegador.' : 'Your browser could not open the demo. Please update it or try another browser.') +
+        '<br><button onclick="location.reload()" style="margin-top:14px;padding:10px 22px;border:0;border-radius:99px;background:#fff;color:#1d1d1d;font:inherit">' + (es ? 'Reintentar' : 'Retry') + '</button></div>';
+    }, 12000);
+  </script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
   <script type="module" src="demo/demo.js"></script>
 </body>
