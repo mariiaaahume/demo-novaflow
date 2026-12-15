@@ -1,4 +1,4 @@
-# NovaFlow — AI customer assistant for local businesses
+# ✳️ NovaFlow — AI customer assistant for local businesses
 
 **Live demo:** [demo-novaflow.vercel.app](https://demo-novaflow.vercel.app)
 
@@ -6,7 +6,29 @@ NovaFlow is a working MVP of an AI assistant that answers customers, takes booki
 
 > Concept project by Maria Hume. The businesses in the demo are used as realistic examples; there is no affiliation with them and no real bookings are sent.
 
----
+## 🎞️ Preview
+
+
+
+
+## ✨ Technologies & Tools🛠️ Built with
+
+| Tool | Used for |
+|---|---|
+| `Figma` | Product flows, UI design and visual identity |
+| `Claude Code` | Frontend and backend development |
+| `Anthropic API (Claude)` | The assistant's conversations, tickets and translations |
+| `HTML5` / `CSS3` / `JavaScript` | The app, without frameworks |
+| `GSAP` | Preloader, transitions and motion |
+| `Vercel` | Hosting and the serverless function that talks to the AI |
+| `PostHog` | Product analytics and the conversion funnel |
+| `Vercel Web Analytics` | Visits, countries and devices |
+
+## 🧑‍🎨 My role and📍 The Process
+
+I defined the problem, the scope of the MVP, the product decisions and the full experience: flows, interface, visual identity and the rules the assistant follows. I built it with Claude Code, which wrote the code while I directed what to build, reviewed every version and tested it on desktop and mobile.
+
+The process was a fast loop: design a flow, build it, try it on real devices, find what breaks, and adjust. Most of the work went into the details that make it feel reliable, like how the assistant behaves, how each card reads, and how the chat responds to the mobile keyboard.
 
 ## 🧩 The problem
 
@@ -114,27 +136,6 @@ Visit → Business selected → Message sent → Request completed
 - **Talk to business owners:** short conversations with local restaurants and salons about how they handle bookings today.
 - **First hypothesis to test:** *showing available times as buttons in the first reply will increase completed bookings, because typing a time is where people drop off.*
 
----
-
-## 🛠️ Built with
-
-| Tool | Used for |
-|---|---|
-| `Figma` | Product flows, UI design and visual identity |
-| `Claude Code` | Frontend and backend development |
-| `Anthropic API (Claude)` | The assistant's conversations, tickets and translations |
-| `HTML5` / `CSS3` / `JavaScript` | The app, without frameworks |
-| `GSAP` | Preloader, transitions and motion |
-| `Vercel` | Hosting and the serverless function that talks to the AI |
-| `PostHog` | Product analytics and the conversion funnel |
-| `Vercel Web Analytics` | Visits, countries and devices |
-
-## 🧑‍🎨 My role and process
-
-I defined the problem, the scope of the MVP, the product decisions and the full experience: flows, interface, visual identity and the rules the assistant follows. I built it with Claude Code, which wrote the code while I directed what to build, reviewed every version and tested it on desktop and mobile.
-
-The process was a fast loop: design a flow, build it, try it on real devices, find what breaks, and adjust. Most of the work went into the details that make it feel reliable, like how the assistant behaves, how each card reads, and how the chat responds to the mobile keyboard.
-
 ## 🚦 Running the project
 
 **Without AI (scripted answers):**
@@ -150,3 +151,12 @@ The process was a fast loop: design a flow, build it, try it on real devices, fi
 *The API key is only stored in Vercel. Never put it in the code.*
 
 **Analytics:** add your PostHog project key in `demo/analytics.js`. Visits from `localhost`, the mock mode, or a browser that has opened the site with `?notrack` are not counted.
+
+
+
+## 🎨 Credits
+
+**Design & Creative Direction:** Maria Hume
+**Frontend Development:** Claude (Anthropic)
+**Visual Assets:** Original designs & Midjourney-generated imagery
+
