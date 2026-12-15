@@ -1,3 +1,5 @@
+
+
 # ✳️ NovaFlow — AI customer assistant for local businesses
 
 **Live demo:** [demo-novaflow.vercel.app](https://demo-novaflow.vercel.app)
@@ -8,7 +10,7 @@ NovaFlow is a working MVP of an AI assistant that answers customers, takes booki
 
 ## 🎞️ Preview
 
-
+https://github.com/user-attachments/assets/0d1f73f8-05d6-4563-9ef3-6544ee8af016
 
 
 ## ✨ Technologies & Tools🛠️ Built with
