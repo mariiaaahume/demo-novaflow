@@ -10,8 +10,7 @@ NovaFlow is a working MVP of an AI assistant that answers customers, takes booki
 
 ## 🎞️ Preview
 
-https://github.com/user-attachments/assets/0d1f73f8-05d6-4563-9ef3-6544ee8af016
-
+https://github.com/user-attachments/assets/37646ab5-dc7d-4136-bd91-c4c3b7409cf8
 
 ## ✨ Technologies & Tools🛠️ Built with
 
